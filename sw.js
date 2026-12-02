@@ -1,6 +1,6 @@
 // Menyimpan kerangka aplikasi supaya bisa dibuka cepat dan terpasang sebagai aplikasi.
 // Data kipas selalu lewat MQTT, tidak pernah disimpan di cache.
-const CACHE = 'smart-fan-v2';
+const CACHE = 'smart-fan-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
