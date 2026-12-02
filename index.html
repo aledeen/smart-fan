@@ -16,7 +16,7 @@ try{const t=localStorage.getItem('smartfan.theme')||(matchMedia('(prefers-color-
 <style>
 /* VOICE: a sports-car cockpit for a ceiling fan: calm, exact, a little glamorous
    IDEA: the fan seen from below, inside a speed dial, lit by a rainbow halo
-   PICTURE: three-blade ceiling fan spinning at the real RPM, soft rainbow glow behind
+   PICTURE: three-blade ceiling fan spinning at the real RPM, soft aurora glow behind, colour chosen by the user
    COLOUR and TYPE: graphite or silver-white ground, electric cyan accent; Space Grotesk numerals + Inter
    LAYOUT: one column on phone (fan, readings, controls); fan beside the panel from 860px */
 :root{--acc:#22d3ee;--accInk:#04161c;
@@ -48,10 +48,13 @@ button,input{font:inherit;color:inherit}
 .stage{display:grid;justify-items:center;gap:4px;overflow:clip;overflow-clip-margin:60px;padding:8px 0}
 .dial{position:relative;width:min(100%,340px);aspect-ratio:1}
 .dial>*{position:absolute}
-.glow{border-radius:50%;background:conic-gradient(#22d3ee,#3b82f6,#6366f1,#a855f7,#6366f1,#0ea5e9,#22d3ee);animation:hue 5s linear infinite;transition:opacity .6s}
-.g1{inset:-2%;filter:blur(46px);opacity:var(--glowFar)}.g2{inset:6%;filter:blur(32px);opacity:var(--glow)}
-.off .glow{opacity:.12}.nolamp .glow{display:none}
+.glow{border-radius:50%;background:var(--glowBg,conic-gradient(#22d3ee,#3b82f6,#6366f1,#a855f7,#6366f1,#0ea5e9,#22d3ee));animation:hue 5s linear infinite;transition:opacity .6s}
+.g1{inset:-2%;filter:blur(46px);opacity:calc(var(--glowFar) * var(--lampB,1))}.g2{inset:6%;filter:blur(32px);opacity:calc(var(--glow) * var(--lampB,1))}
+.calm .glow{animation-duration:14s}
+.off .glow{opacity:calc(.12 * var(--lampB,1))}.nolamp .glow{display:none}
 @keyframes hue{to{transform:rotate(360deg)}}
+@keyframes breathe{0%,100%{transform:scale(.94);filter:blur(30px) brightness(.55)}50%{transform:scale(1.04);filter:blur(30px) brightness(1.1)}}
+.breathe .glow{animation:breathe 4s ease-in-out infinite}
 .arc{inset:0;width:100%;height:100%}
 .fanbox{inset:11.9%}.fanbox svg{display:block;width:100%;height:100%}
 .readout{display:flex;align-items:baseline;gap:12px}
@@ -94,6 +97,16 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 .acts{display:flex;gap:10px;justify-content:flex-end}
 .btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.lsw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.lsw button{display:grid;justify-items:center;gap:6px;padding:10px 4px;border-radius:14px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:12px}
+.lsw button[aria-pressed=true]{border:2px solid var(--acc);color:var(--accText);font-weight:600}
+.lsw i{width:34px;height:34px;border-radius:50%;display:block;box-shadow:0 0 14px var(--c,transparent)}
+.custom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.custom input[type=color]{width:56px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:4px;cursor:pointer}
+.effects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.effects button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;cursor:pointer}
+.effects button[aria-pressed=true]{border:2px solid var(--acc);color:var(--accText)}
+.chip-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.glow{animation:none}}
 </style>
@@ -148,7 +161,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
       <div class="tiles">
         <div class="tile"><span>Suhu</span><b class="num"><span id="temp">–</span>°</b><span class="hot" id="feel">–</span></div>
         <div class="tile"><span>Lembap</span><b class="num"><span id="hum">–</span>%</b><span id="humf">–</span></div>
-        <button class="tile" id="lamp" aria-pressed="true"><span>Lampu</span><b class="num">Aurora</b><span id="lampt">Menyala</span></button>
+        <button class="tile" id="lamp" aria-pressed="true" aria-haspopup="dialog"><span>Lampu</span><b class="num" id="lampn">Aurora</b><span id="lampt">Menyala</span></button>
       </div>
       <p class="note" id="upd">Menunggu data…</p>
 
@@ -196,6 +209,30 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
   </form>
 </div>
 
+<div class="sheet" id="lsheet">
+  <form id="lform" aria-label="Pengaturan lampu">
+    <div class="custom"><h2>Lampu</h2><button type="button" class="sw" id="lon" role="switch" aria-checked="true" aria-label="Lampu menyala"></button></div>
+    <div>
+      <div class="lbl" style="margin-bottom:8px"><span>Warna</span><b id="lname">Aurora</b></div>
+      <div class="lsw" id="swatches"></div>
+    </div>
+    <div class="custom">
+      <div><b style="display:block;font-size:15px">Warna sendiri</b><small class="note">Pilih warna apa saja</small></div>
+      <input type="color" id="lcustom" value="#22d3ee" aria-label="Pilih warna sendiri">
+    </div>
+    <div>
+      <div class="lbl" style="margin-bottom:8px"><span>Efek</span></div>
+      <div class="effects" id="effects"><button type="button" data-e="Diam">Diam</button><button type="button" data-e="Napas">Napas</button><button type="button" data-e="Berputar">Berputar</button></div>
+    </div>
+    <div>
+      <div class="lbl"><span>Kecerahan</span><b id="lbv">80%</b></div>
+      <input type="range" id="lbright" min="5" max="100" step="1" value="80" aria-label="Kecerahan lampu">
+    </div>
+    <p class="note" id="lnote">Warna terlihat di cahaya aplikasi. Begitu strip LED terpasang di kipas, pilihan ini juga mengatur lampu asli.</p>
+    <div class="acts"><button type="button" class="btn pri" id="lclose">Selesai</button></div>
+  </form>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -207,7 +244,54 @@ const sandboxed = (() => { try { return window.self !== window.top } catch (e) {
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let cfg = (() => { try { return Object.assign({}, DEF, JSON.parse(store.get(KEY) || '{}')) } catch (e) { return {...DEF} } })();
 const st = {temp:null, hum:null, rpm:null, on:false, speed:0, auto:true, upd:0, conn:'demo', dev:null, err:''};
-let lamp = store.get('smartfan.lamp') !== 'off';
+const PRESETS = [
+  {id:'aurora', name:'Aurora', rgb:null, sw:'conic-gradient(#22d3ee,#3b82f6,#a855f7,#22d3ee)'},
+  {id:'cyan', name:'Cyan', rgb:[34,211,238]},
+  {id:'biru', name:'Biru', rgb:[59,130,246]},
+  {id:'ungu', name:'Ungu', rgb:[168,85,247]},
+  {id:'pink', name:'Pink', rgb:[236,72,153]},
+  {id:'hijau', name:'Hijau', rgb:[34,197,94]},
+  {id:'oranye', name:'Jingga', rgb:[251,146,60]},
+  {id:'putih', name:'Putih hangat', rgb:[255,214,170]}
+];
+let L = (() => { try { return Object.assign({on:true, color:'aurora', rgb:null, effect:'Berputar', bright:80}, JSON.parse(store.get('smartfan.light') || '{}')) } catch (e) { return {on:true, color:'aurora', rgb:null, effect:'Berputar', bright:80} } })();
+if (store.get('smartfan.lamp') === 'off') L.on = false;
+const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const unhex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function lampName(){ if (L.color === 'custom') return 'Kustom'; const p = PRESETS.find(x => x.id === L.color); return p ? p.name : 'Aurora' }
+function lampRgb(){ if (L.color === 'custom' && L.rgb) return L.rgb; const p = PRESETS.find(x => x.id === L.color); return p ? p.rgb : null }
+function shade(c, k){ return c.map(v => Math.min(255, Math.max(0, v * k))) }
+function paintLamp(){
+  const dial = $('dial'), rgb = lampRgb();
+  dial.style.setProperty('--glowBg', rgb ? 'conic-gradient(' + hex(rgb) + ',' + hex(shade(rgb, .55)) + ',' + hex(rgb) + ',' + hex(shade(rgb, 1.25)) + ',' + hex(rgb) + ')' : '');
+  dial.style.setProperty('--lampB', String(Math.max(.15, L.bright / 100)));
+  dial.classList.toggle('nolamp', !L.on);
+  dial.classList.toggle('calm', L.effect === 'Diam');
+  dial.classList.toggle('breathe', L.effect === 'Napas');
+  $('lamp').setAttribute('aria-pressed', String(L.on));
+  $('lampn').textContent = lampName();
+  $('lampt').innerHTML = '';
+  const dot = document.createElement('span'); dot.className = 'chip-dot';
+  dot.style.background = rgb ? hex(rgb) : 'conic-gradient(#22d3ee,#3b82f6,#a855f7,#22d3ee)';
+  if (L.on) $('lampt').append(dot, document.createTextNode(L.effect + ' · ' + L.bright + '%')); else $('lampt').textContent = 'Mati';
+  $('lon').setAttribute('aria-checked', String(L.on));
+  $('lname').textContent = lampName();
+  for (const b of $('swatches').children) b.setAttribute('aria-pressed', String(b.dataset.id === L.color));
+  for (const b of $('effects').children) b.setAttribute('aria-pressed', String(b.dataset.e === L.effect));
+  $('lbright').value = L.bright; $('lbv').textContent = L.bright + '%';
+  if (rgb) $('lcustom').value = hex(rgb);
+}
+function lampChanged(){
+  store.set('smartfan.light', JSON.stringify(L));
+  paintLamp();
+  if (cfg.mode === 'live' && client && client.connected) {
+    const rgb = lampRgb() || [34, 211, 238];
+    const msg = {state: L.on ? 'ON' : 'OFF'};
+    if (L.on) { msg.brightness = Math.round(L.bright / 100 * 255); msg.color = {r:rgb[0], g:rgb[1], b:rgb[2]}; msg.effect = L.color === 'aurora' ? 'Aurora' : (L.effect === 'Diam' ? 'None' : L.effect) }
+    client.publish(cfg.prefix + '/light/lampu/command', JSON.stringify(msg));
+  }
+}
+$('swatches').innerHTML = PRESETS.map(p => '<button type="button" data-id="' + p.id + '"><i style="background:' + (p.rgb ? hex(p.rgb) : p.sw) + ';--c:' + (p.rgb ? hex(p.rgb) : '#3b82f6') + '"></i>' + p.name + '</button>').join('');
 let client = null, demoTimer = null, dragging = false, toastTimer = null;
 
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -222,7 +306,19 @@ $('theme').addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.theme = next; store.set('smartfan.theme', next); paintTheme();
 });
-$('lamp').addEventListener('click', () => { lamp = !lamp; store.set('smartfan.lamp', lamp ? 'on' : 'off'); render() });
+const lsheet = $('lsheet');
+$('lamp').addEventListener('click', () => { lsheet.classList.add('open'); $('lclose').focus() });
+$('lclose').addEventListener('click', () => { lsheet.classList.remove('open'); $('lamp').focus() });
+lsheet.addEventListener('click', e => { if (e.target === lsheet) lsheet.classList.remove('open') });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && lsheet.classList.contains('open')) lsheet.classList.remove('open') });
+$('lform').addEventListener('submit', e => e.preventDefault());
+$('lon').addEventListener('click', () => { L.on = !L.on; lampChanged() });
+$('swatches').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; L.color = b.dataset.id; L.on = true; lampChanged() });
+$('lcustom').addEventListener('input', () => { L.color = 'custom'; L.rgb = unhex($('lcustom').value); L.on = true; paintLamp() });
+$('lcustom').addEventListener('change', () => { L.color = 'custom'; L.rgb = unhex($('lcustom').value); lampChanged() });
+$('effects').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; L.effect = b.dataset.e; L.on = true; lampChanged() });
+$('lbright').addEventListener('input', () => { L.bright = +$('lbright').value; paintLamp() });
+$('lbright').addEventListener('change', () => { L.bright = +$('lbright').value; lampChanged() });
 
 function fmt(n, d){ return n == null || isNaN(n) ? '–' : Number(n).toFixed(d) }
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200) }
@@ -238,9 +334,6 @@ function render(){
   $('pct').textContent = (st.on ? st.speed : 0) + '%';
   $('arc').setAttribute('stroke-dasharray', (706.9 * shown / 100).toFixed(1) + ' 942.5');
   $('dial').classList.toggle('off', !(st.on && st.rpm > 0));
-  $('dial').classList.toggle('nolamp', !lamp);
-  $('lamp').setAttribute('aria-pressed', String(lamp));
-  $('lampt').textContent = lamp ? 'Menyala' : 'Mati';
   $('power').classList.toggle('is-off', !st.on);
   $('powert').textContent = st.on ? 'Matikan kipas' : 'Nyalakan kipas';
   if (!dragging) $('spd').value = st.speed;
@@ -323,6 +416,7 @@ function onMsg(topic, buf){
     case 'fan/kipas/state': st.on = v === 'ON'; break;
     case 'fan/kipas/speed_level/state': st.speed = parseInt(v, 10) || 0; break;
     case 'switch/mode_auto/state': st.auto = v === 'ON'; break;
+    case 'light/lampu/state': try { const j = JSON.parse(v); L.on = j.state === 'ON'; if (j.brightness != null) L.bright = Math.max(5, Math.round(j.brightness / 255 * 100)); if (j.color && j.effect !== 'Aurora') { const c = [j.color.r, j.color.g, j.color.b]; const p = PRESETS.find(x => x.rgb && x.rgb.join() === c.join()); if (p) L.color = p.id; else { L.color = 'custom'; L.rgb = c } } if (j.effect === 'Aurora') L.color = 'aurora'; else if (j.effect) L.effect = j.effect === 'None' ? 'Diam' : j.effect; store.set('smartfan.light', JSON.stringify(L)); paintLamp() } catch (e) {} break;
     default: return;
   }
   if (t !== 'status') st.upd = Date.now();
@@ -402,6 +496,7 @@ if (ios && !standalone && !sandboxed && store.get('smartfan.iosHint') !== 'done'
 }
 
 paintTheme();
+paintLamp();
 if (cfg.mode === 'live') connect(); else startDemo();
 tickAgo();
 if ('serviceWorker' in navigator && !sandboxed) { try { navigator.serviceWorker.register('sw.js').catch(() => {}) } catch (e) {} }
