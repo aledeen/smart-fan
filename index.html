@@ -48,7 +48,7 @@ button,input{font:inherit;color:inherit}
 .stage{display:grid;justify-items:center;gap:4px;overflow:clip;overflow-clip-margin:60px;padding:8px 0}
 .dial{position:relative;width:min(100%,340px);aspect-ratio:1}
 .dial>*{position:absolute}
-.glow{border-radius:50%;background:conic-gradient(#ff3b3b,#ff9f1c,#ffe14d,#3ddc6f,#2ad1ff,#4d6bff,#b44dff,#ff3b8d,#ff3b3b);animation:hue 5s linear infinite;transition:opacity .6s}
+.glow{border-radius:50%;background:conic-gradient(#22d3ee,#3b82f6,#6366f1,#a855f7,#6366f1,#0ea5e9,#22d3ee);animation:hue 5s linear infinite;transition:opacity .6s}
 .g1{inset:-2%;filter:blur(46px);opacity:var(--glowFar)}.g2{inset:6%;filter:blur(32px);opacity:var(--glow)}
 .off .glow{opacity:.12}.nolamp .glow{display:none}
 @keyframes hue{to{transform:rotate(360deg)}}
@@ -148,7 +148,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
       <div class="tiles">
         <div class="tile"><span>Suhu</span><b class="num"><span id="temp">–</span>°</b><span class="hot" id="feel">–</span></div>
         <div class="tile"><span>Lembap</span><b class="num"><span id="hum">–</span>%</b><span id="humf">–</span></div>
-        <button class="tile" id="lamp" aria-pressed="true"><span>Lampu</span><b class="num">RGB</b><span id="lampt">Pelangi</span></button>
+        <button class="tile" id="lamp" aria-pressed="true"><span>Lampu</span><b class="num">Aurora</b><span id="lampt">Menyala</span></button>
       </div>
       <p class="note" id="upd">Menunggu data…</p>
 
@@ -240,7 +240,7 @@ function render(){
   $('dial').classList.toggle('off', !(st.on && st.rpm > 0));
   $('dial').classList.toggle('nolamp', !lamp);
   $('lamp').setAttribute('aria-pressed', String(lamp));
-  $('lampt').textContent = lamp ? 'Pelangi' : 'Mati';
+  $('lampt').textContent = lamp ? 'Menyala' : 'Mati';
   $('power').classList.toggle('is-off', !st.on);
   $('powert').textContent = st.on ? 'Matikan kipas' : 'Nyalakan kipas';
   if (!dragging) $('spd').value = st.speed;
