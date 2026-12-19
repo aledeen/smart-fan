@@ -107,6 +107,25 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 .effects button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;cursor:pointer}
 .effects button[aria-pressed=true]{border:2px solid var(--acc);color:var(--accText)}
 .chip-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.aibtn{height:52px;border-radius:18px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:15px;cursor:pointer}
+.aibtn svg{width:20px;height:20px;color:var(--accText)}
+.chat{display:grid;gap:10px;max-height:46vh;overflow-y:auto;padding:2px;scrollbar-width:thin}
+.msg{max-width:86%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{justify-self:end;background:var(--acc);color:var(--accInk);border-bottom-right-radius:6px}
+.msg.ai{justify-self:start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg.act{justify-self:start;font-size:12px;color:var(--mute);background:none;padding:0 4px}
+.msg.err{justify-self:start;border:1px solid #f05252;color:#f05252;background:none}
+.sugg{display:flex;flex-wrap:wrap;gap:8px}
+.sugg button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:13px;cursor:pointer}
+.ask{display:flex;gap:8px;align-items:center}
+.ask input{flex:1;min-height:48px;font-size:16px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
+.ask .ib{width:48px;height:48px;flex:none}
+.ask .ib.rec{background:#f05252;border-color:#f05252;color:#fff}
+.ask .ib.go{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.aiset{border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+.aiset summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:14px;color:var(--mute)}
+.aiset[open]{padding-bottom:14px}.aiset .field{margin-top:8px}
+.aiset a{color:var(--accText)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.glow{animation:none}}
 </style>
@@ -180,6 +199,11 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>
         <span id="powert">Matikan kipas</span>
       </button>
+
+      <button class="aibtn" id="openAi" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+        <span id="aibtnt">Ngobrol dengan Kipi</span>
+      </button>
     </section>
   </main>
 </div>
@@ -230,6 +254,32 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
     </div>
     <p class="note" id="lnote">Warna terlihat di cahaya aplikasi. Begitu strip LED terpasang di kipas, pilihan ini juga mengatur lampu asli.</p>
     <div class="acts"><button type="button" class="btn pri" id="lclose">Selesai</button></div>
+  </form>
+</div>
+
+<div class="sheet" id="asheet">
+  <form id="aform" aria-label="Asisten AI" autocomplete="off">
+    <div class="custom"><h2 id="ainame">Kipi</h2><button type="button" class="btn" id="aclose">Tutup</button></div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <div class="sugg" id="sugg">
+      <button type="button">Matikan kipas</button><button type="button">Kipas 50%</button><button type="button">Lampu biru, efek napas</button><button type="button">Suhu kamar berapa?</button><button type="button">Ceritakan fakta unik</button>
+    </div>
+    <div class="ask">
+      <input id="aiq" placeholder="Ketik perintah atau pertanyaan…" aria-label="Pesan untuk asisten">
+      <button type="button" class="ib" id="aimic" aria-label="Bicara" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button type="submit" class="ib go" id="aisend" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+    <details class="aiset" id="aiset">
+      <summary>Pengaturan asisten (API key Gemini)</summary>
+      <p class="note">Obrolan disimpan di perangkat ini supaya bisa dilanjutkan. Jangan ceritakan hal pribadi atau rahasia: di paket gratis, Google bisa memakai isi obrolan untuk melatih AI.</p>
+      <p class="note">Buat API key gratis di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, lalu tempel di sini. Key hanya disimpan di perangkat ini.</p>
+      <div class="field"><label for="aikey">API key Gemini</label><input id="aikey" type="password" spellcheck="false" placeholder="AIza…"></div>
+      <div class="field"><label for="ainm">Nama asisten</label><input id="ainm" maxlength="20" placeholder="Kipi"></div>
+      <div class="field"><label for="aimodel">Model</label><input id="aimodel" spellcheck="false"></div>
+      <div class="custom" style="margin-top:10px"><div><b style="display:block;font-size:15px">Cari info terbaru di Google</b><small class="note">Untuk berita, cuaca, harga. Kuota gratisnya lebih sedikit.</small></div><button type="button" class="sw" id="aisearch" role="switch" aria-checked="false" aria-label="Cari info terbaru di Google"></button></div>
+      <div class="custom" style="margin-top:10px"><div><b style="display:block;font-size:15px">Jawab dengan suara</b><small class="note">Asisten membacakan jawabannya</small></div><button type="button" class="sw" id="aivoice" role="switch" aria-checked="true" aria-label="Jawab dengan suara"></button></div>
+      <div class="acts" style="margin-top:10px"><button type="button" class="btn" id="aiclear">Hapus obrolan</button><button type="button" class="btn pri" id="aisave">Simpan</button></div>
+    </details>
   </form>
 </div>
 
@@ -493,6 +543,219 @@ const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
 if (ios && !standalone && !sandboxed && store.get('smartfan.iosHint') !== 'done') {
   setTimeout(() => toast('Untuk memasang: ketuk tombol Bagikan, lalu "Tambahkan ke Layar Utama".'), 1500);
   store.set('smartfan.iosHint', 'done');
+}
+
+/* asisten AI (Gemini): mengerti bahasa sehari-hari, lalu memakai tombol yang sama seperti di layar */
+const AIKEY = 'smartfan.ai';
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash'];
+const AIDEF = {key:'', model:'', voice:true, name:'Kipi', search:false};
+let ai = (() => { try { return Object.assign({}, AIDEF, JSON.parse(store.get(AIKEY) || '{}')) } catch (e) { return {...AIDEF} } })();
+const CHATKEY = 'smartfan.chat';
+let log = (() => { try { const j = JSON.parse(store.get(CHATKEY) || '{}'); return Array.isArray(j.log) ? j.log : [] } catch (e) { return [] } })();
+let searchOff = false;
+let convo = (() => { try { const j = JSON.parse(store.get(CHATKEY) || '{}'); return Array.isArray(j.convo) ? j.convo : [] } catch (e) { return [] } })(), busy = false, rec = null;
+const asheet = $('asheet'), chat = $('chat');
+const COLORS = PRESETS.map(p => p.id);
+const TOOLS = [{functionDeclarations: [
+  {name:'atur_kipas', description:'Menyalakan, mematikan, atau mengubah kecepatan kipas. Mode auto otomatis dimatikan supaya perintah tidak ditimpa.',
+   parameters:{type:'OBJECT', properties:{
+     nyala:{type:'BOOLEAN', description:'true = nyalakan, false = matikan'},
+     kecepatan:{type:'INTEGER', description:'Kecepatan 0-100 persen. 0 berarti mati.'}}}},
+  {name:'atur_mode_auto', description:'Menyalakan atau mematikan mode auto: kipas mengatur kecepatan sendiri dari suhu (mulai 26°C, penuh 32°C).',
+   parameters:{type:'OBJECT', properties:{aktif:{type:'BOOLEAN'}}, required:['aktif']}},
+  {name:'atur_lampu', description:'Mengatur lampu LED di kipas: nyala/mati, warna, efek, kecerahan. Isi hanya yang diminta.',
+   parameters:{type:'OBJECT', properties:{
+     nyala:{type:'BOOLEAN'},
+     warna:{type:'STRING', enum:COLORS, description:'Warna siap pakai. aurora = gradasi cyan-biru-ungu. oranye = jingga. putih = putih hangat.'},
+     warna_hex:{type:'STRING', description:'Warna lain yang tidak ada di daftar, format #RRGGBB'},
+     efek:{type:'STRING', enum:['Diam', 'Napas', 'Berputar'], description:'Diam = tetap, Napas = meredup-terang pelan, Berputar = titik terang berputar'},
+     kecerahan:{type:'INTEGER', description:'5-100 persen'}}}}
+]}];
+
+function aiStatus(){
+  const live = cfg.mode === 'live';
+  return {
+    sumber: live ? 'kipas asli' : 'mode demo (simulasi, bukan kipas asli)',
+    terhubung: live ? (st.conn === 'live' && st.dev !== false) : true,
+    kipas: {nyala: st.on, kecepatan_persen: st.speed, rpm: st.rpm == null ? null : Math.round(st.rpm), mode_auto: st.auto},
+    suhu_c: st.temp == null ? null : +st.temp.toFixed(1),
+    kelembapan_persen: st.hum == null ? null : Math.round(st.hum),
+    lampu: {nyala: L.on, warna: lampName(), efek: L.effect, kecerahan_persen: L.bright}
+  };
+}
+function sysPrompt(){
+  const now = new Date().toLocaleString('id-ID', {weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'});
+  return 'Namamu ' + ai.name + ', asisten pribadi yang tinggal di Smart Fan (kipas ESP32 dengan lampu LED) di kamar pengguna. ' +
+    'Kepribadianmu ramah, santai, sedikit lucu, dan suka membantu, seperti asisten AI di film tapi versi kamar kos. ' +
+    'Pakai bahasa Indonesia santai, boleh campur sedikit bahasa Inggris. Jangan pakai format markdown, bintang, atau daftar bernomor, karena jawabanmu juga dibacakan dengan suara. ' +
+    'Untuk perintah kipas atau lampu, jawab singkat (1 kalimat). Untuk ngobrol bebas atau pertanyaan umum, jawab natural dan secukupnya (paling panjang sekitar 5 kalimat). ' +
+    'Kalau pengguna minta mengubah kipas, mode auto, atau lampu, PANGGIL fungsi yang sesuai, jangan hanya menjawab. ' +
+    'Setelah fungsi dijalankan, sampaikan hasilnya sesuai balasan fungsi; kalau ok=false, jelaskan masalahnya, jangan bilang berhasil. ' +
+    'Untuk pertanyaan suhu, kelembapan, atau keadaan kipas, jawab dari status di bawah. Jangan mengarang angka. Kalau sumbernya mode demo, sebutkan bahwa angkanya simulasi. ' +
+    ((ai.search && !searchOff) ? 'Kamu bisa mencari di Google untuk info terbaru (berita, cuaca, harga); pakai kalau perlu. ' : 'Kamu tidak bisa membuka internet; kalau ditanya hal yang sangat baru, bilang infonya mungkin sudah tidak terbaru. ') +
+    'Jangan meminta data pribadi atau rahasia.\n' +
+    'Waktu sekarang (WIB): ' + now + '.\n' +
+    'Status kipas sekarang: ' + JSON.stringify(aiStatus());
+}
+function canControl(){
+  if (cfg.mode !== 'live') return {ok:true};
+  if (!client || !client.connected) return {ok:false, pesan:'aplikasi belum terhubung ke broker'};
+  if (st.dev === false) return {ok:false, pesan:'kipas sedang offline (cek adaptor, USB, dan WiFi ESP32)'};
+  return {ok:true};
+}
+function runTool(name, a){
+  a = a || {};
+  const can = canControl();
+  if (!can.ok) return can;
+  if (name === 'atur_kipas') {
+    if (st.auto) send('auto', false);
+    if (a.kecepatan != null) send('speed', Math.max(0, Math.min(100, Math.round(a.kecepatan))));
+    else if (a.nyala === true) { if (st.speed > 0) send('power', true); else send('speed', 50) }
+    else if (a.nyala === false) send('power', false);
+    return {ok:true, kipas_nyala:st.on, kecepatan_persen:st.speed, mode_auto:st.auto};
+  }
+  if (name === 'atur_mode_auto') { send('auto', !!a.aktif); return {ok:true, mode_auto:st.auto} }
+  if (name === 'atur_lampu') {
+    if (a.warna && COLORS.includes(a.warna)) L.color = a.warna;
+    if (a.warna_hex && /^#?[0-9a-f]{6}$/i.test(a.warna_hex)) { L.color = 'custom'; L.rgb = unhex('#' + a.warna_hex.replace('#', '')) }
+    if (a.efek && ['Diam', 'Napas', 'Berputar'].includes(a.efek)) L.effect = a.efek;
+    if (a.kecerahan != null) L.bright = Math.max(5, Math.min(100, Math.round(a.kecerahan)));
+    if (a.nyala != null) L.on = !!a.nyala; else L.on = true;
+    lampChanged();
+    return {ok:true, lampu_nyala:L.on, warna:lampName(), efek:L.effect, kecerahan_persen:L.bright};
+  }
+  return {ok:false, pesan:'fungsi tidak dikenal'};
+}
+function actLabel(name, r){
+  if (!r.ok) return '✕ ' + r.pesan;
+  if (name === 'atur_kipas') return '✓ Kipas ' + (r.kipas_nyala ? r.kecepatan_persen + '%' : 'mati');
+  if (name === 'atur_mode_auto') return '✓ Mode auto ' + (r.mode_auto ? 'nyala' : 'mati');
+  return '✓ Lampu ' + (r.lampu_nyala ? r.warna + ' · ' + r.efek + ' · ' + r.kecerahan_persen + '%' : 'mati');
+}
+function bubble(text, cls){
+  const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
+}
+function saveChat(){
+  while (log.length > 80) log.shift();
+  store.set(CHATKEY, JSON.stringify({convo, log}));
+}
+function paintName(){ $('ainame').textContent = ai.name; $('aibtnt').textContent = 'Ngobrol dengan ' + ai.name }
+function speak(text){
+  if (!ai.voice || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'id-ID';
+    const v = speechSynthesis.getVoices().find(x => /^id/i.test(x.lang)); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+async function gemini(contents){
+  const list = ai.model ? [ai.model] : MODELS;
+  let lastErr = null;
+  for (const m of list) {
+    let res;
+    try {
+      res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', {
+        method:'POST', headers:{'Content-Type':'application/json', 'x-goog-api-key':ai.key},
+        body: JSON.stringify({systemInstruction:{parts:[{text:sysPrompt()}]}, contents, tools:(ai.search && !searchOff) ? TOOLS.concat([{googleSearch:{}}]) : TOOLS, generationConfig:{temperature:.7, maxOutputTokens:1024}})
+      });
+    } catch (e) { throw new Error('Tidak bisa menghubungi Google AI. Cek koneksi internet.') }
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 404) { lastErr = 'Model ' + m + ' tidak tersedia.'; continue }
+    if (res.status === 429) throw new Error('Kuota gratis Gemini sedang habis. Coba lagi beberapa menit lagi.');
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      const msg = (j.error && j.error.message) || '';
+      if (ai.search && !searchOff && /search|tool/i.test(msg)) { searchOff = true; toast('Model ini tidak bisa cari Google sambil mengatur kipas. Pencarian dimatikan dulu.'); return gemini(contents) }
+      if (/api key|API_KEY|permission/i.test(msg)) throw new Error('API key tidak valid. Cek lagi di pengaturan asisten.');
+      throw new Error('Permintaan ditolak: ' + (msg || res.status));
+    }
+    if (!res.ok) throw new Error('Gemini error ' + res.status + (j.error && j.error.message ? ': ' + j.error.message : ''));
+    if (!ai.model) { ai.model = m; store.set(AIKEY, JSON.stringify(ai)); $('aimodel').value = m }
+    return j;
+  }
+  throw new Error(lastErr || 'Model tidak ditemukan. Isi nama model di pengaturan asisten.');
+}
+async function ask(q){
+  q = q.trim(); if (!q || busy) return;
+  if (!ai.key) { bubble('Isi dulu API key Gemini di pengaturan asisten (di bawah).', 'err'); $('aiset').open = true; $('aikey').focus(); return }
+  busy = true; $('aisend').disabled = true; $('aiq').value = '';
+  bubble(q, 'me'); log.push({c:'me', t:q});
+  const wait = bubble('…', 'ai');
+  const base = convo.length;
+  convo.push({role:'user', parts:[{text:q}]});
+  try {
+    for (let round = 0; round < 4; round++) {
+      const j = await gemini(convo);
+      const c = j.candidates && j.candidates[0] && j.candidates[0].content;
+      if (!c || !c.parts) throw new Error('Asisten tidak memberi jawaban. Coba ulangi dengan kalimat lain.');
+      const calls = c.parts.filter(p => p.functionCall);
+      convo.push(c);
+      if (!calls.length) {
+        const text = c.parts.filter(p => p.text && !p.thought).map(p => p.text).join('').replace(/\*\*?|__|^#+\s*/gm, '').trim() || 'Oke.';
+        wait.textContent = text; log.push({c:'ai', t:text}); speak(text); break;
+      }
+      const out = [];
+      for (const p of calls) {
+        const r = runTool(p.functionCall.name, p.functionCall.args);
+        const lbl = actLabel(p.functionCall.name, r);
+        chat.insertBefore(Object.assign(document.createElement('div'), {className:'msg act', textContent:lbl}), wait);
+        log.push({c:'act', t:lbl});
+        out.push({functionResponse:{name:p.functionCall.name, response:r}});
+      }
+      convo.push({role:'user', parts:out});
+    }
+  } catch (e) {
+    wait.className = 'msg err'; wait.textContent = e.message;
+    convo.length = base; log.push({c:'err', t:e.message});
+  } finally {
+    while (convo.length > 40) convo.shift();
+    while (convo.length && !(convo[0].role === 'user' && convo[0].parts.some(p => p.text))) convo.shift();
+    saveChat();
+    busy = false; $('aisend').disabled = false; chat.scrollTop = chat.scrollHeight;
+  }
+}
+function openAi(){
+  $('aikey').value = ai.key; $('aimodel').value = ai.model; $('aimodel').placeholder = MODELS[0];
+  $('aivoice').setAttribute('aria-checked', String(ai.voice));
+  $('aisearch').setAttribute('aria-checked', String(ai.search)); $('ainm').value = ai.name;
+  if (!chat.children.length) {
+    for (const m of log) bubble(m.t, m.c);
+    if (!log.length) bubble(ai.key ? 'Halo, aku ' + ai.name + '! Mau atur kipas, lampu, atau sekadar ngobrol? Misalnya: "nyalakan kipas 70%" atau "lampu ungu berputar".' : 'Halo, aku ' + ai.name + '! Supaya aku bisa bantu, isi dulu API key Gemini di pengaturan di bawah (gratis).', 'ai');
+  }
+  if (!ai.key) $('aiset').open = true;
+  asheet.classList.add('open'); (ai.key ? $('aiq') : $('aikey')).focus();
+}
+function closeAi(){ asheet.classList.remove('open'); try { speechSynthesis.cancel() } catch (e) {} if (rec) try { rec.abort() } catch (e) {} $('openAi').focus() }
+$('openAi').addEventListener('click', openAi);
+$('aclose').addEventListener('click', closeAi);
+asheet.addEventListener('click', e => { if (e.target === asheet) closeAi() });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && asheet.classList.contains('open')) closeAi() });
+$('aform').addEventListener('submit', e => { e.preventDefault(); ask($('aiq').value) });
+$('sugg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent) });
+$('aivoice').addEventListener('click', () => { ai.voice = !ai.voice; $('aivoice').setAttribute('aria-checked', String(ai.voice)); store.set(AIKEY, JSON.stringify(ai)); if (!ai.voice) try { speechSynthesis.cancel() } catch (e) {} });
+$('aisave').addEventListener('click', () => {
+  ai.key = $('aikey').value.trim(); ai.model = $('aimodel').value.trim(); ai.name = $('ainm').value.trim() || 'Kipi';
+  store.set(AIKEY, JSON.stringify(ai)); $('aiset').open = false; paintName();
+  toast(ai.key ? 'Pengaturan asisten disimpan.' : 'API key dikosongkan.'); $('aiq').focus();
+});
+$('aiclear').addEventListener('click', () => { convo = []; log = []; saveChat(); chat.innerHTML = ''; bubble('Obrolan dihapus. Ada yang bisa dibantu?', 'ai') });
+$('aisearch').addEventListener('click', () => { ai.search = !ai.search; searchOff = false; $('aisearch').setAttribute('aria-checked', String(ai.search)); store.set(AIKEY, JSON.stringify(ai)) });
+paintName();
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  $('aimic').hidden = false;
+  $('aimic').addEventListener('click', () => {
+    if (rec) { try { rec.stop() } catch (e) {} return }
+    rec = new SR(); rec.lang = 'id-ID'; rec.interimResults = true; rec.maxAlternatives = 1;
+    let heard = '';
+    rec.onresult = e => { heard = Array.from(e.results).map(r => r[0].transcript).join(''); $('aiq').value = heard };
+    rec.onerror = e => { if (e.error === 'not-allowed') toast('Izinkan akses mikrofon untuk bicara.'); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Mikrofon error: ' + e.error) };
+    rec.onend = () => { $('aimic').classList.remove('rec'); $('aimic').setAttribute('aria-label', 'Bicara'); rec = null; if (heard.trim()) ask(heard) };
+    try { speechSynthesis.cancel() } catch (e) {}
+    $('aimic').classList.add('rec'); $('aimic').setAttribute('aria-label', 'Berhenti mendengar');
+    try { rec.start() } catch (e) { rec = null; $('aimic').classList.remove('rec') }
+  });
 }
 
 paintTheme();
