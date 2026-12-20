@@ -143,13 +143,13 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 .vtop{position:absolute;top:calc(16px + env(safe-area-inset-top));left:20px;right:20px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;opacity:.9}
 .vtop i{width:8px;height:8px;border-radius:50%;background:#22d3ee}
 .orbw{width:190px;height:190px;border-radius:50%;cursor:pointer;margin-top:-40px;transform:scale(var(--br,1))}
-.orb{width:100%;height:100%;border-radius:50%;position:relative;overflow:hidden;background:radial-gradient(circle at 32% 28%,#fff 0,#cffafe 14%,transparent 42%),linear-gradient(155deg,#a5f3fc 0%,#22d3ee 45%,#0891b2 72%,#67e8f9 100%);box-shadow:0 0 70px rgba(34,211,238,.4);transform:scale(calc(1 + var(--lv,0) * .28));transition:transform .09s linear}
+.orb{width:100%;height:100%;border-radius:50%;position:relative;overflow:hidden;background:radial-gradient(circle at 32% 28%,#fff 0,#cffafe 14%,transparent 42%),linear-gradient(155deg,#a5f3fc 0%,#22d3ee 45%,#0891b2 72%,#67e8f9 100%);transform:scale(calc(1 + var(--lv,0) * .28));transition:transform .09s linear}
 .orb::before,.orb::after{content:'';position:absolute;inset:-35%;border-radius:50%;filter:blur(16px);transform:rotate(var(--r1,0deg))}
 .orb::after{transform:rotate(var(--r2,0deg))}
 .orb::before{background:conic-gradient(from 0deg,transparent 0 12%,rgba(255,255,255,.75) 22%,transparent 38%,rgba(255,255,255,.45) 60%,transparent 74%)}
 .orb::after{background:conic-gradient(from 120deg,transparent 0 30%,rgba(14,116,144,.65) 45%,transparent 62%)}
 .bl{position:absolute;left:50%;top:50%;border-radius:50%;filter:blur(14px);mix-blend-mode:screen;will-change:transform;transform:translate(-50%,-50%)}
-.b1{width:75%;height:62%;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(207,250,254,.4) 55%,transparent)}
+.smk{position:absolute;inset:-15%;mix-blend-mode:screen;filter:url(#smkf);will-change:transform;background:radial-gradient(28% 20% at 34% 34%,rgba(255,255,255,.98),rgba(255,255,255,.35) 55%,transparent 72%),radial-gradient(22% 30% at 62% 50%,rgba(255,255,255,.8),transparent 70%),radial-gradient(34% 16% at 44% 72%,rgba(255,255,255,.6),transparent 70%),radial-gradient(18% 14% at 70% 28%,rgba(236,254,255,.7),transparent 70%)}
 .b2{width:72%;height:72%;background:radial-gradient(closest-side,rgba(103,232,249,.9),rgba(34,211,238,.3) 60%,transparent)}
 .b3{width:66%;height:56%;background:radial-gradient(closest-side,rgba(8,145,178,.95),transparent);mix-blend-mode:multiply}
 .vmode.off .orb{filter:grayscale(.7) brightness(.7)}
@@ -302,7 +302,8 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 
 <div class="vmode" id="vmode" hidden role="dialog" aria-label="Mode ngobrol suara">
   <div class="vtop"><i></i><span id="vname">Kipi</span></div>
-  <div class="orbw" id="vorb" title="Ketuk untuk memotong"><div class="orb" id="vorbi"><span class="bl b1"></span><span class="bl b2"></span><span class="bl b3"></span></div></div>
+  <div class="orbw" id="vorb" title="Ketuk untuk memotong"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="smkf" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence id="smkt" type="fractalNoise" baseFrequency="0.012" numOctaves="4" seed="7" result="n"/><feDisplacementMap id="smkd" in="SourceGraphic" in2="n" scale="45" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1.2"/></filter></svg>
+  <div class="orb" id="vorbi"><span class="smk"></span><span class="bl b2"></span><span class="bl b3"></span></div></div>
   <p class="vstat" id="vstat"></p>
   <p class="vtxt" id="vtxt" aria-live="polite"></p>
   <div class="vbar"><button type="button" id="vmute" aria-pressed="false" aria-label="Matikan mikrofon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="sl" d="M3 3l18 18"/></svg></button><button type="button" id="vclose" aria-label="Tutup mode suara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -903,16 +904,22 @@ if (SR) {
 // ===== Mode ngobrol suara (seperti GPT) =====
 const vm = {on:false, muted:false, rec:null, raf:0, fails:0};
 function vState(st, msg){ const el = $('vmode'); el.className = 'vmode ' + st; $('vstat').textContent = msg }
-const ORB_SPD = {listen:1, hear:1.8, think:3.2, speak:1.5, off:.35};
+const ORB_SPD = {listen:1, hear:1.8, think:3.2, speak:3.6, off:.35};
+let smkLv = 0;
 let orbPh = 0, orbSpd = 1, orbT = 0;
-function orbPaint(ph){
+function orbPaint(ph, lv){
   const o = $('vorbi'), T = Math.PI * 2, w = ph / 12; // semua gerakan berulang tepat tiap 12 "detik fase" -> tanpa lompatan
   const bl = (el, turns, off, r, sAmp, sTurns) => {
     const a = (w * turns + off) * 360, sc = 1 + sAmp * Math.sin((w * sTurns + off) * T);
     el.style.transform = 'translate(-50%,-50%) rotate(' + a + 'deg) translateX(' + r + '%) rotate(' + (-a) + 'deg) scale(' + sc.toFixed(3) + ')';
   };
   const b = o.children;
-  bl(b[0], 2, 0, 24, .18, 3); bl(b[1], -2, .35, 26, .15, 2); bl(b[2], 1, .7, 22, .22, 4);
+  // asap putih: berputar pelan + bentuknya berubah-ubah (noise), makin bergolak saat Kipi bicara
+  smkLv += ((lv || 0) - smkLv) * .25;
+  b[0].style.transform = 'rotate(' + (w * 360) + 'deg) scale(' + (1 + .06 * Math.sin(w * 4 * T) + smkLv * .12).toFixed(3) + ')';
+  $('smkt').setAttribute('baseFrequency', (0.018 + 0.005 * Math.sin(w * 3 * T)).toFixed(5) + ' ' + (0.024 + 0.006 * Math.cos(w * 2 * T)).toFixed(5));
+  $('smkd').setAttribute('scale', (55 + 25 * Math.sin(w * 5 * T) + smkLv * 80).toFixed(1));
+  bl(b[1], -2, .35, 26, .15, 2); bl(b[2], 1, .7, 22, .22, 4);
   o.style.setProperty('--r1', (w * 360) + 'deg'); o.style.setProperty('--r2', (-w * 360 + 120) + 'deg');
   $('vorb').style.setProperty('--br', (1 + .035 * Math.sin(w * 6 * T)).toFixed(4));
 }
@@ -923,11 +930,11 @@ function vLevel(){
   const now = performance.now(), dt = orbT ? Math.min(.1, (now - orbT) / 1000) : 0; orbT = now;
   const st = ($('vmode').className.split(' ')[1]) || 'listen';
   orbSpd += ((ORB_SPD[st] || 1) - orbSpd) * Math.min(1, dt * 3); // ganti kecepatan pelan-pelan, bukan loncat
-  orbPh = (orbPh + dt * orbSpd) % 12; orbPaint(orbPh);
+  orbPh = (orbPh + dt * orbSpd) % 12;
   let lv = 0;
   if (src && anl) { const d = new Uint8Array(anl.fftSize); anl.getByteTimeDomainData(d); let sum = 0; for (const x of d) { const v = (x - 128) / 128; sum += v * v } lv = Math.min(1, Math.sqrt(sum / d.length) * 4) }
   else if ($('vmode').classList.contains('speak')) lv = .25 + .2 * Math.sin(performance.now() / 120);
-  o.style.setProperty('--lv', lv.toFixed(3));
+  o.style.setProperty('--lv', lv.toFixed(3)); orbPaint(orbPh, lv);
   vm.raf = requestAnimationFrame(vLevel);
 }
 function vListen(){
