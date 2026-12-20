@@ -80,7 +80,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 .power svg{width:20px;height:20px}
 .note{font-size:13px;color:var(--mute);margin:0}
 .banner{border:1px solid #f05252;color:#f05252;border-radius:14px;padding:12px 14px;font-size:14px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;max-width:min(92vw,420px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;max-width:min(92vw,420px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
 .toast.show{opacity:1}
 .sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:5}
 .sheet.open{display:flex}
@@ -134,13 +134,40 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 @keyframes pulse{50%{opacity:.3}}
 .say svg{width:18px;height:18px}
 .msg.err{align-self:flex-start;border:1px solid #f05252;color:#f05252;background:none}
-.ask{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 16px;border-radius:99px;background:var(--bg);border:1px solid var(--line);flex:none}
-.ask:focus-within{border-color:var(--acc)}
+.ask{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 18px;min-height:56px;border-radius:18px;background:var(--bg);border:1px solid var(--line);flex:none;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ask:focus-within{border-color:var(--mute)}
+.ask:not(.has) #aisend{display:none}
+.ask.has #aiwave{display:none}
+.vmode{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+.vmode[hidden]{display:none}
+.vtop{position:absolute;top:calc(16px + env(safe-area-inset-top));left:20px;right:20px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;opacity:.9}
+.vtop i{width:8px;height:8px;border-radius:50%;background:#22d3ee}
+.orbw{width:190px;height:190px;border-radius:50%;cursor:pointer;margin-top:-40px;transform:scale(var(--br,1))}
+.orb{width:100%;height:100%;border-radius:50%;position:relative;overflow:hidden;background:radial-gradient(circle at 32% 28%,#fff 0,#cffafe 14%,transparent 42%),linear-gradient(155deg,#a5f3fc 0%,#22d3ee 45%,#0891b2 72%,#67e8f9 100%);box-shadow:0 0 70px rgba(34,211,238,.4);transform:scale(calc(1 + var(--lv,0) * .28));transition:transform .09s linear}
+.orb::before,.orb::after{content:'';position:absolute;inset:-35%;border-radius:50%;filter:blur(16px);transform:rotate(var(--r1,0deg))}
+.orb::after{transform:rotate(var(--r2,0deg))}
+.orb::before{background:conic-gradient(from 0deg,transparent 0 12%,rgba(255,255,255,.75) 22%,transparent 38%,rgba(255,255,255,.45) 60%,transparent 74%)}
+.orb::after{background:conic-gradient(from 120deg,transparent 0 30%,rgba(14,116,144,.65) 45%,transparent 62%)}
+.bl{position:absolute;left:50%;top:50%;border-radius:50%;filter:blur(14px);mix-blend-mode:screen;will-change:transform;transform:translate(-50%,-50%)}
+.b1{width:75%;height:62%;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(207,250,254,.4) 55%,transparent)}
+.b2{width:72%;height:72%;background:radial-gradient(closest-side,rgba(103,232,249,.9),rgba(34,211,238,.3) 60%,transparent)}
+.b3{width:66%;height:56%;background:radial-gradient(closest-side,rgba(8,145,178,.95),transparent);mix-blend-mode:multiply}
+.vmode.off .orb{filter:grayscale(.7) brightness(.7)}
+.vstat{margin-top:36px;font-size:15px;opacity:.75;min-height:22px;text-align:center}
+.vtxt{margin-top:8px;font-size:17px;line-height:1.45;max-width:340px;text-align:center;min-height:50px;opacity:.95;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vbar{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;gap:22px}
+.vbar button{width:60px;height:60px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:#262626;color:#fff}
+.vbar button svg{width:24px;height:24px}
+.vbar #vmute[aria-pressed=true]{background:#fff;color:#000}
+.vbar .sl{display:none}.vbar #vmute[aria-pressed=true] .sl{display:inline}
+.vbar #vclose{background:#fff;color:#000}
 .ask input{flex:1;min-width:0;min-height:40px;font-size:16px;border:0;background:transparent;outline:none;padding:0}
-.ask .ib{width:40px;height:40px;border-radius:50%;border:0;background:transparent;flex:none}
+.ask .ib{width:40px;height:40px;border-radius:12px;border:0;background:transparent;flex:none;color:var(--mute)}
+.ask .ib:hover{color:inherit}
 .ask .ib svg{width:20px;height:20px}
 .ask .ib.rec{background:#f05252;color:#fff}
-.ask .ib.go{background:var(--acc);color:var(--accInk)}
+.ask .ib.go{width:36px;height:36px;margin-left:2px;border-radius:50%;background:var(--acc);color:var(--accInk)}
+.ask .ib.go svg{width:18px;height:18px}
 .ask .ib.go:disabled{opacity:.5}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.glow{animation:none}}
@@ -273,6 +300,13 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
   </form>
 </div>
 
+<div class="vmode" id="vmode" hidden role="dialog" aria-label="Mode ngobrol suara">
+  <div class="vtop"><i></i><span id="vname">Kipi</span></div>
+  <div class="orbw" id="vorb" title="Ketuk untuk memotong"><div class="orb" id="vorbi"><span class="bl b1"></span><span class="bl b2"></span><span class="bl b3"></span></div></div>
+  <p class="vstat" id="vstat"></p>
+  <p class="vtxt" id="vtxt" aria-live="polite"></p>
+  <div class="vbar"><button type="button" id="vmute" aria-pressed="false" aria-label="Matikan mikrofon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="sl" d="M3 3l18 18"/></svg></button><button type="button" id="vclose" aria-label="Tutup mode suara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+</div>
 <div class="sheet ai" id="asheet">
   <form id="aform" aria-label="Asisten AI" autocomplete="off">
     <header class="aih">
@@ -294,6 +328,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
     <div class="ask">
       <input id="aiq" placeholder="Tanya atau suruh Kipi…" aria-label="Pesan untuk asisten">
       <button type="button" class="ib" id="aimic" aria-label="Bicara" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button type="button" class="ib" id="aiwave" aria-label="Mode ngobrol suara" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
       <button type="submit" class="ib go" id="aisend" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
     </div>
   </form>
@@ -666,6 +701,7 @@ function saveChat(){
 function paintName(){ $('ainame').textContent = ai.name; $('aibtnt').textContent = 'Ngobrol dengan ' + ai.name; $('aiq').placeholder = 'Tanya atau suruh ' + ai.name + '…' }
 function setSettings(on){ $('aiset').hidden = !on; $('aigear').setAttribute('aria-expanded', String(on)); chat.hidden = on; $('aform').querySelector('.ask').hidden = on; paintSugg(); if (!on) chat.scrollTop = chat.scrollHeight }
 function paintSugg(){}
+function paintAsk(){ $('aform').querySelector('.ask').classList.toggle('has', $('aiq').value.trim() !== '') }
 function paintAiStat(){
   const c = canControl();
   const t = !ai.key ? 'Butuh API key' : !c.ok ? 'Kipas offline' : cfg.mode === 'live' ? 'Terhubung ke kipas' : 'Mode demo';
@@ -676,7 +712,8 @@ function paintAiStat(){
 const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
 const TTS_VOICE = 'Zephyr';
 const ttsCache = new Map();
-let sayBtn = null, actx = null, src = null, ttsOff = false, sayJob = 0;
+let sayBtn = null, actx = null, src = null, ttsOff = false, sayJob = 0, sayDone = null, anl = null;
+function finishSay(){ const f = sayDone; sayDone = null; if (f) f() }
 function audioCtx(){
   try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume() } catch (e) {}
   return actx;
@@ -686,6 +723,7 @@ function stopSpeak(){
   try { speechSynthesis.cancel() } catch (e) {}
   if (src) { try { src.onended = null; src.stop() } catch (e) {} src = null }
   if (sayBtn) sayBtn.classList.remove('on', 'load'); sayBtn = null;
+  finishSay();
 }
 function b64bytes(b){ const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u }
 async function toBuffer(ctx, bytes, mime){
@@ -717,18 +755,18 @@ async function geminiVoice(text){
   return null;
 }
 function deviceVoice(text, btn, job){
-  if (!('speechSynthesis' in window)) { if (btn) btn.classList.remove('on'); return }
+  if (!('speechSynthesis' in window)) { if (btn) btn.classList.remove('on'); finishSay(); return }
   const u = new SpeechSynthesisUtterance(text); u.lang = 'id-ID'; u.rate = 1.05; u.pitch = 1.08;
   const vs = speechSynthesis.getVoices().filter(x => /^id/i.test(x.lang));
   const v = vs.find(x => /natural|enhanced|premium|neural/i.test(x.name)) || vs.find(x => /google/i.test(x.name)) || vs[0];
   if (v) u.voice = v;
-  u.onend = u.onerror = () => { if (job === sayJob && btn) { btn.classList.remove('on'); sayBtn = null } };
+  u.onend = u.onerror = () => { if (job === sayJob) { if (btn) { btn.classList.remove('on'); sayBtn = null } finishSay() } };
   speechSynthesis.speak(u);
 }
-async function speak(text, btn){
+async function speak(text, btn, onDone){
   const again = btn && btn === sayBtn;
   stopSpeak(); if (again) return;
-  const job = sayJob;
+  const job = sayJob; sayDone = onDone || null;
   if (btn) { sayBtn = btn; btn.classList.add('on') }
   const ctx = audioCtx();
   if (ai.key && ctx && !ttsOff) {
@@ -741,8 +779,10 @@ async function speak(text, btn){
       try {
         const buf = await toBuffer(ctx, a.bytes, a.mime);
         if (job !== sayJob) return;
-        src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
-        src.onended = () => { if (job === sayJob) { src = null; if (btn) btn.classList.remove('on'); sayBtn = null } };
+        src = ctx.createBufferSource(); src.buffer = buf;
+        if (!anl) { anl = ctx.createAnalyser(); anl.fftSize = 512; anl.connect(ctx.destination) }
+        src.connect(anl);
+        src.onended = () => { if (job === sayJob) { src = null; if (btn) btn.classList.remove('on'); sayBtn = null; finishSay() } };
         src.start(); return;
       } catch (e) {}
     }
@@ -778,10 +818,10 @@ async function gemini(contents){
 async function ask(q, byVoice){
   q = q.trim(); if (!q || busy) return;
   if (!ai.key) { bubble('Isi dulu API key Gemini di pengaturan (ikon gerigi di atas).', 'err'); setSettings(true); $('aikey').focus(); return }
-  busy = true; $('aisend').disabled = true; $('aiq').value = ''; paintAiStat();
+  busy = true; $('aisend').disabled = true; $('aiq').value = ''; paintAsk(); paintAiStat();
   bubble(q, 'me'); log.push({c:'me', t:q}); paintSugg(); paintAiStat();
   const wait = bubble('…', 'ai');
-  const base = convo.length;
+  const base = convo.length; let answer = null;
   convo.push({role:'user', parts:[{text:q}]});
   try {
     for (let round = 0; round < 4; round++) {
@@ -792,7 +832,7 @@ async function ask(q, byVoice){
       convo.push(c);
       if (!calls.length) {
         const text = c.parts.filter(p => p.text && !p.thought).map(p => p.text).join('').replace(/\*\*?|__|^#+\s*/gm, '').trim() || 'Oke.';
-        wait.textContent = text; log.push({c:'ai', t:text}); addSay(wait, text); if (byVoice && ai.voice) speak(text, wait.nextElementSibling); break;
+        wait.textContent = text; log.push({c:'ai', t:text}); addSay(wait, text); answer = text; if (byVoice && ai.voice) speak(text, wait.nextElementSibling); break;
       }
       const out = [];
       for (const p of calls) {
@@ -813,6 +853,7 @@ async function ask(q, byVoice){
     saveChat();
     busy = false; $('aisend').disabled = false; chat.scrollTop = chat.scrollHeight; paintAiStat();
   }
+  return answer;
 }
 function openAi(){
   $('aikey').value = ai.key; $('aimodel').value = ai.model; $('aimodel').placeholder = MODELS[0];
@@ -830,6 +871,7 @@ $('openAi').addEventListener('click', openAi);
 $('aclose').addEventListener('click', closeAi);
 asheet.addEventListener('click', e => { if (e.target === asheet) closeAi() });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && asheet.classList.contains('open')) closeAi() });
+$('aiq').addEventListener('input', paintAsk);
 $('aform').addEventListener('submit', e => { e.preventDefault(); ask($('aiq').value) });
 $('aivoice').addEventListener('click', () => { ai.voice = !ai.voice; $('aivoice').setAttribute('aria-checked', String(ai.voice)); store.set(AIKEY, JSON.stringify(ai)); if (!ai.voice) stopSpeak(); });
 $('aisave').addEventListener('click', () => {
@@ -849,13 +891,90 @@ if (SR) {
     if (rec) { try { rec.stop() } catch (e) {} return }
     rec = new SR(); rec.lang = 'id-ID'; rec.interimResults = true; rec.maxAlternatives = 1;
     let heard = '';
-    rec.onresult = e => { heard = Array.from(e.results).map(r => r[0].transcript).join(''); $('aiq').value = heard };
+    rec.onresult = e => { heard = Array.from(e.results).map(r => r[0].transcript).join(''); $('aiq').value = heard; paintAsk() };
     rec.onerror = e => { if (e.error === 'not-allowed') toast('Izinkan akses mikrofon untuk bicara.'); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Mikrofon error: ' + e.error) };
     rec.onend = () => { $('aimic').classList.remove('rec'); $('aimic').setAttribute('aria-label', 'Bicara'); rec = null; if (heard.trim()) ask(heard, true) };
     stopSpeak(); audioCtx();
     $('aimic').classList.add('rec'); $('aimic').setAttribute('aria-label', 'Berhenti mendengar');
     try { rec.start() } catch (e) { rec = null; $('aimic').classList.remove('rec') }
   });
+}
+
+// ===== Mode ngobrol suara (seperti GPT) =====
+const vm = {on:false, muted:false, rec:null, raf:0, fails:0};
+function vState(st, msg){ const el = $('vmode'); el.className = 'vmode ' + st; $('vstat').textContent = msg }
+const ORB_SPD = {listen:1, hear:1.8, think:3.2, speak:1.5, off:.35};
+let orbPh = 0, orbSpd = 1, orbT = 0;
+function orbPaint(ph){
+  const o = $('vorbi'), T = Math.PI * 2, w = ph / 12; // semua gerakan berulang tepat tiap 12 "detik fase" -> tanpa lompatan
+  const bl = (el, turns, off, r, sAmp, sTurns) => {
+    const a = (w * turns + off) * 360, sc = 1 + sAmp * Math.sin((w * sTurns + off) * T);
+    el.style.transform = 'translate(-50%,-50%) rotate(' + a + 'deg) translateX(' + r + '%) rotate(' + (-a) + 'deg) scale(' + sc.toFixed(3) + ')';
+  };
+  const b = o.children;
+  bl(b[0], 2, 0, 24, .18, 3); bl(b[1], -2, .35, 26, .15, 2); bl(b[2], 1, .7, 22, .22, 4);
+  o.style.setProperty('--r1', (w * 360) + 'deg'); o.style.setProperty('--r2', (-w * 360 + 120) + 'deg');
+  $('vorb').style.setProperty('--br', (1 + .035 * Math.sin(w * 6 * T)).toFixed(4));
+}
+window.__orbPaint = orbPaint;
+function vLevel(){
+  const o = $('vorbi');
+  if (!vm.on) { o.style.setProperty('--lv', 0); return }
+  const now = performance.now(), dt = orbT ? Math.min(.1, (now - orbT) / 1000) : 0; orbT = now;
+  const st = ($('vmode').className.split(' ')[1]) || 'listen';
+  orbSpd += ((ORB_SPD[st] || 1) - orbSpd) * Math.min(1, dt * 3); // ganti kecepatan pelan-pelan, bukan loncat
+  orbPh = (orbPh + dt * orbSpd) % 12; orbPaint(orbPh);
+  let lv = 0;
+  if (src && anl) { const d = new Uint8Array(anl.fftSize); anl.getByteTimeDomainData(d); let sum = 0; for (const x of d) { const v = (x - 128) / 128; sum += v * v } lv = Math.min(1, Math.sqrt(sum / d.length) * 4) }
+  else if ($('vmode').classList.contains('speak')) lv = .25 + .2 * Math.sin(performance.now() / 120);
+  o.style.setProperty('--lv', lv.toFixed(3));
+  vm.raf = requestAnimationFrame(vLevel);
+}
+function vListen(){
+  if (!vm.on || vm.muted) { if (vm.on) vState('off', 'Mikrofon mati'); return }
+  let heard = '';
+  const r = vm.rec = new SR(); r.lang = 'id-ID'; r.interimResults = true; r.maxAlternatives = 1;
+  vState('listen', 'Mendengarkan…');
+  r.onspeechstart = () => { if (vm.rec === r) vState('hear', 'Mendengarkan…') };
+  r.onresult = e => { heard = Array.from(e.results).map(x => x[0].transcript).join(''); $('vtxt').textContent = heard };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { vm.muted = true; $('vmute').setAttribute('aria-pressed', 'true'); toast('Izinkan akses mikrofon untuk mode suara.') } };
+  r.onend = async () => {
+    if (vm.rec !== r) return; vm.rec = null;
+    if (!vm.on) return;
+    if (!heard.trim()) { if (++vm.fails > 6) { vm.muted = true; $('vmute').setAttribute('aria-pressed', 'true'); vState('off', 'Ketuk mic untuk lanjut bicara') } else vListen(); return }
+    vm.fails = 0;
+    vState('think', 'Berpikir…');
+    const ans = await ask(heard, false);
+    if (!vm.on) return;
+    if (!ans) { vState('think', 'Ada masalah, coba lagi ya'); setTimeout(() => vm.on && !vm.rec && vListen(), 1800); return }
+    $('vtxt').textContent = ans; vState('speak', 'Bicara… (ketuk bola untuk memotong)');
+    speak(ans, null, () => { if (vm.on) { $('vtxt').textContent = ''; vListen() } });
+  };
+  try { r.start() } catch (e) { vm.rec = null; setTimeout(() => vm.on && vListen(), 500) }
+}
+function vOpen(){
+  if (!ai.key) { bubble('Isi dulu API key Gemini di pengaturan (ikon gerigi di atas).', 'err'); setSettings(true); return }
+  if (rec) try { rec.abort() } catch (e) {}
+  stopSpeak(); audioCtx();
+  vm.on = true; vm.muted = false; vm.fails = 0; $('vmute').setAttribute('aria-pressed', 'false');
+  $('vname').textContent = ai.name; $('vtxt').textContent = ''; $('vmode').hidden = false;
+  cancelAnimationFrame(vm.raf); orbT = 0; vLevel(); vListen(); $('vclose').focus();
+}
+function vClose(){
+  vm.on = false; const r = vm.rec; vm.rec = null; if (r) try { r.abort() } catch (e) {}
+  stopSpeak(); cancelAnimationFrame(vm.raf); $('vmode').hidden = true; paintAsk(); $('aiwave').focus();
+}
+if (SR) {
+  $('aiwave').hidden = false;
+  $('aiwave').addEventListener('click', vOpen);
+  $('vclose').addEventListener('click', vClose);
+  $('vmute').addEventListener('click', () => {
+    vm.muted = !vm.muted; $('vmute').setAttribute('aria-pressed', String(vm.muted)); $('vmute').setAttribute('aria-label', vm.muted ? 'Nyalakan mikrofon' : 'Matikan mikrofon');
+    if (vm.muted) { const r = vm.rec; vm.rec = null; if (r) try { r.abort() } catch (e) {} if (!busy && !src) vState('off', 'Mikrofon mati') }
+    else { vm.fails = 0; if (!vm.rec && !busy && !sayBtn && !src) vListen() }
+  });
+  $('vorb').addEventListener('click', () => { if ($('vmode').classList.contains('speak')) { sayDone = null; stopSpeak(); $('vtxt').textContent = ''; vListen() } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && vm.on) vClose() });
 }
 
 paintTheme();
