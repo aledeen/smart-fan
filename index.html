@@ -109,23 +109,37 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 .chip-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .aibtn{height:52px;border-radius:18px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:15px;cursor:pointer}
 .aibtn svg{width:20px;height:20px;color:var(--accText)}
-.chat{display:grid;gap:10px;max-height:46vh;overflow-y:auto;padding:2px;scrollbar-width:thin}
-.msg{max-width:86%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.me{justify-self:end;background:var(--acc);color:var(--accInk);border-bottom-right-radius:6px}
-.msg.ai{justify-self:start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:6px}
-.msg.act{justify-self:start;font-size:12px;color:var(--mute);background:none;padding:0 4px}
-.msg.err{justify-self:start;border:1px solid #f05252;color:#f05252;background:none}
-.sugg{display:flex;flex-wrap:wrap;gap:8px}
-.sugg button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:13px;cursor:pointer}
-.ask{display:flex;gap:8px;align-items:center}
-.ask input{flex:1;min-height:48px;font-size:16px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
-.ask .ib{width:48px;height:48px;flex:none}
-.ask .ib.rec{background:#f05252;border-color:#f05252;color:#fff}
-.ask .ib.go{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
-.aiset{border:1px solid var(--line);border-radius:14px;padding:4px 14px}
-.aiset summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:14px;color:var(--mute)}
-.aiset[open]{padding-bottom:14px}.aiset .field{margin-top:8px}
+.sheet.ai form{display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;height:min(86vh,680px);overflow:hidden}
+.aih{display:flex;align-items:center;gap:10px}
+.ava{width:38px;height:38px;border-radius:50%;background:var(--acc);color:var(--accInk);display:grid;place-items:center;flex:none}
+.ava svg{width:20px;height:20px}
+.aiti{flex:1;min-width:0}.aiti h2{font-size:18px;line-height:1.2}
+.aiti small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.aiti small i{width:7px;height:7px;border-radius:50%;background:var(--mute)}.aiti small i.on{background:#22c55e}.aiti small i.off{background:#f05252}
+.ib.sm{width:40px;height:40px;border:0;background:transparent;border-radius:12px}
+.ib.sm[aria-expanded=true]{background:var(--bg)}
+.ib.sm svg{width:20px;height:20px}
+.aiset{display:grid;gap:12px;grid-auto-rows:max-content;align-content:start;padding:14px;border-radius:16px;background:var(--bg);overflow:auto;flex:1;min-height:0}
+.aiset .row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;border:0;padding:4px 0;background:none;min-height:40px;border-radius:0}
 .aiset a{color:var(--accText)}
+.aiset .acts{justify-content:space-between}
+.chat{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:4px 2px;scrollbar-width:thin}
+.msg{max-width:84%;padding:9px 13px;border-radius:18px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--acc);color:var(--accInk);border-bottom-right-radius:6px}
+.msg.ai{align-self:flex-start;background:var(--bg);border-bottom-left-radius:6px}
+.msg.act{align-self:flex-start;font-size:12px;color:var(--mute);background:transparent;border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.say{align-self:flex-start;margin:-4px 0 0 6px;width:32px;height:28px;display:grid;place-items:center;border:0;border-radius:99px;background:transparent;color:var(--mute);cursor:pointer}
+.say:hover,.say.on{color:var(--accText);background:var(--bg)}
+.say svg{width:18px;height:18px}
+.msg.err{align-self:flex-start;border:1px solid #f05252;color:#f05252;background:none}
+.ask{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 16px;border-radius:99px;background:var(--bg);border:1px solid var(--line);flex:none}
+.ask:focus-within{border-color:var(--acc)}
+.ask input{flex:1;min-width:0;min-height:40px;font-size:16px;border:0;background:transparent;outline:none;padding:0}
+.ask .ib{width:40px;height:40px;border-radius:50%;border:0;background:transparent;flex:none}
+.ask .ib svg{width:20px;height:20px}
+.ask .ib.rec{background:#f05252;color:#fff}
+.ask .ib.go{background:var(--acc);color:var(--accInk)}
+.ask .ib.go:disabled{opacity:.5}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.glow{animation:none}}
 </style>
@@ -257,29 +271,29 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
   </form>
 </div>
 
-<div class="sheet" id="asheet">
+<div class="sheet ai" id="asheet">
   <form id="aform" aria-label="Asisten AI" autocomplete="off">
-    <div class="custom"><h2 id="ainame">Kipi</h2><button type="button" class="btn" id="aclose">Tutup</button></div>
-    <div class="chat" id="chat" aria-live="polite"></div>
-    <div class="sugg" id="sugg">
-      <button type="button">Matikan kipas</button><button type="button">Kipas 50%</button><button type="button">Lampu biru, efek napas</button><button type="button">Suhu kamar berapa?</button><button type="button">Ceritakan fakta unik</button>
-    </div>
-    <div class="ask">
-      <input id="aiq" placeholder="Ketik perintah atau pertanyaan…" aria-label="Pesan untuk asisten">
-      <button type="button" class="ib" id="aimic" aria-label="Bicara" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-      <button type="submit" class="ib go" id="aisend" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    </div>
-    <details class="aiset" id="aiset">
-      <summary>Pengaturan asisten (API key Gemini)</summary>
-      <p class="note">Obrolan disimpan di perangkat ini supaya bisa dilanjutkan. Jangan ceritakan hal pribadi atau rahasia: di paket gratis, Google bisa memakai isi obrolan untuk melatih AI.</p>
-      <p class="note">Buat API key gratis di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, lalu tempel di sini. Key hanya disimpan di perangkat ini.</p>
-      <div class="field"><label for="aikey">API key Gemini</label><input id="aikey" type="password" spellcheck="false" placeholder="AIza…"></div>
+    <header class="aih">
+      <div class="ava" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+      <div class="aiti"><h2 id="ainame">Kipi</h2><small><i id="aidot"></i><span id="aistat">Siap membantu</span></small></div>
+      <button type="button" class="ib sm" id="aigear" aria-label="Pengaturan asisten" aria-expanded="false" aria-controls="aiset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <button type="button" class="ib sm" id="aclose" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="aiset" id="aiset" hidden>
+      <div class="field"><label for="aikey">API key Gemini · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">buat gratis</a></label><input id="aikey" type="password" spellcheck="false" placeholder="AIza…"></div>
       <div class="field"><label for="ainm">Nama asisten</label><input id="ainm" maxlength="20" placeholder="Kipi"></div>
-      <div class="field"><label for="aimodel">Model</label><input id="aimodel" spellcheck="false"></div>
-      <div class="custom" style="margin-top:10px"><div><b style="display:block;font-size:15px">Cari info terbaru di Google</b><small class="note">Untuk berita, cuaca, harga. Kuota gratisnya lebih sedikit.</small></div><button type="button" class="sw" id="aisearch" role="switch" aria-checked="false" aria-label="Cari info terbaru di Google"></button></div>
-      <div class="custom" style="margin-top:10px"><div><b style="display:block;font-size:15px">Jawab dengan suara</b><small class="note">Asisten membacakan jawabannya</small></div><button type="button" class="sw" id="aivoice" role="switch" aria-checked="true" aria-label="Jawab dengan suara"></button></div>
-      <div class="acts" style="margin-top:10px"><button type="button" class="btn" id="aiclear">Hapus obrolan</button><button type="button" class="btn pri" id="aisave">Simpan</button></div>
-    </details>
+      <div class="field"><label for="aimodel">Model (kosongkan = otomatis)</label><input id="aimodel" spellcheck="false"></div>
+      <div class="row"><span>Jawab pakai suara kalau aku bicara lewat 🎤</span><button type="button" class="sw" id="aivoice" role="switch" aria-checked="true" aria-label="Jawab pakai suara kalau bicara lewat mikrofon"></button></div>
+      <div class="row"><span>Cari info terbaru di Google</span><button type="button" class="sw" id="aisearch" role="switch" aria-checked="false" aria-label="Cari info terbaru di Google"></button></div>
+      <p class="note">Key dan obrolan hanya disimpan di perangkat ini. Jangan ceritakan hal pribadi: di paket gratis, Google bisa memakai obrolan untuk melatih AI.</p>
+      <div class="acts"><button type="button" class="btn" id="aiclear">Hapus obrolan</button><button type="button" class="btn pri" id="aisave">Simpan</button></div>
+    </div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <div class="ask">
+      <input id="aiq" placeholder="Tanya atau suruh Kipi…" aria-label="Pesan untuk asisten">
+      <button type="button" class="ib" id="aimic" aria-label="Bicara" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button type="submit" class="ib go" id="aisend" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </div>
   </form>
 </div>
 
@@ -632,6 +646,13 @@ function actLabel(name, r){
   if (name === 'atur_mode_auto') return '✓ Mode auto ' + (r.mode_auto ? 'nyala' : 'mati');
   return '✓ Lampu ' + (r.lampu_nyala ? r.warna + ' · ' + r.efek + ' · ' + r.kecerahan_persen + '%' : 'mati');
 }
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+function addSay(after, text){
+  if (!('speechSynthesis' in window)) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'say'; b.innerHTML = SPK; b.setAttribute('aria-label', 'Dengarkan');
+  b.addEventListener('click', () => speak(text, b));
+  after.after(b); chat.scrollTop = chat.scrollHeight;
+}
 function bubble(text, cls){
   const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
@@ -640,12 +661,24 @@ function saveChat(){
   while (log.length > 80) log.shift();
   store.set(CHATKEY, JSON.stringify({convo, log}));
 }
-function paintName(){ $('ainame').textContent = ai.name; $('aibtnt').textContent = 'Ngobrol dengan ' + ai.name }
-function speak(text){
-  if (!ai.voice || !('speechSynthesis' in window)) return;
+function paintName(){ $('ainame').textContent = ai.name; $('aibtnt').textContent = 'Ngobrol dengan ' + ai.name; $('aiq').placeholder = 'Tanya atau suruh ' + ai.name + '…' }
+function setSettings(on){ $('aiset').hidden = !on; $('aigear').setAttribute('aria-expanded', String(on)); chat.hidden = on; $('aform').querySelector('.ask').hidden = on; paintSugg(); if (!on) chat.scrollTop = chat.scrollHeight }
+function paintSugg(){}
+function paintAiStat(){
+  const c = canControl();
+  const t = !ai.key ? 'Butuh API key' : !c.ok ? 'Kipas offline' : cfg.mode === 'live' ? 'Terhubung ke kipas' : 'Mode demo';
+  $('aistat').textContent = busy ? 'Sedang berpikir…' : t;
+  $('aidot').className = !ai.key || !c.ok ? 'off' : 'on';
+}
+let sayBtn = null;
+function speak(text, btn){
+  if (!('speechSynthesis' in window)) return;
   try {
-    speechSynthesis.cancel();
+    const again = btn && btn === sayBtn;
+    speechSynthesis.cancel(); if (sayBtn) sayBtn.classList.remove('on'); sayBtn = null;
+    if (again) return;
     const u = new SpeechSynthesisUtterance(text); u.lang = 'id-ID';
+    if (btn) { sayBtn = btn; btn.classList.add('on'); u.onend = u.onerror = () => { btn.classList.remove('on'); if (sayBtn === btn) sayBtn = null } }
     const v = speechSynthesis.getVoices().find(x => /^id/i.test(x.lang)); if (v) u.voice = v;
     speechSynthesis.speak(u);
   } catch (e) {}
@@ -676,11 +709,11 @@ async function gemini(contents){
   }
   throw new Error(lastErr || 'Model tidak ditemukan. Isi nama model di pengaturan asisten.');
 }
-async function ask(q){
+async function ask(q, byVoice){
   q = q.trim(); if (!q || busy) return;
-  if (!ai.key) { bubble('Isi dulu API key Gemini di pengaturan asisten (di bawah).', 'err'); $('aiset').open = true; $('aikey').focus(); return }
-  busy = true; $('aisend').disabled = true; $('aiq').value = '';
-  bubble(q, 'me'); log.push({c:'me', t:q});
+  if (!ai.key) { bubble('Isi dulu API key Gemini di pengaturan (ikon gerigi di atas).', 'err'); setSettings(true); $('aikey').focus(); return }
+  busy = true; $('aisend').disabled = true; $('aiq').value = ''; paintAiStat();
+  bubble(q, 'me'); log.push({c:'me', t:q}); paintSugg(); paintAiStat();
   const wait = bubble('…', 'ai');
   const base = convo.length;
   convo.push({role:'user', parts:[{text:q}]});
@@ -693,7 +726,7 @@ async function ask(q){
       convo.push(c);
       if (!calls.length) {
         const text = c.parts.filter(p => p.text && !p.thought).map(p => p.text).join('').replace(/\*\*?|__|^#+\s*/gm, '').trim() || 'Oke.';
-        wait.textContent = text; log.push({c:'ai', t:text}); speak(text); break;
+        wait.textContent = text; log.push({c:'ai', t:text}); addSay(wait, text); if (byVoice && ai.voice) speak(text, wait.nextElementSibling); break;
       }
       const out = [];
       for (const p of calls) {
@@ -712,7 +745,7 @@ async function ask(q){
     while (convo.length > 40) convo.shift();
     while (convo.length && !(convo[0].role === 'user' && convo[0].parts.some(p => p.text))) convo.shift();
     saveChat();
-    busy = false; $('aisend').disabled = false; chat.scrollTop = chat.scrollHeight;
+    busy = false; $('aisend').disabled = false; chat.scrollTop = chat.scrollHeight; paintAiStat();
   }
 }
 function openAi(){
@@ -720,10 +753,10 @@ function openAi(){
   $('aivoice').setAttribute('aria-checked', String(ai.voice));
   $('aisearch').setAttribute('aria-checked', String(ai.search)); $('ainm').value = ai.name;
   if (!chat.children.length) {
-    for (const m of log) bubble(m.t, m.c);
-    if (!log.length) bubble(ai.key ? 'Halo, aku ' + ai.name + '! Mau atur kipas, lampu, atau sekadar ngobrol? Misalnya: "nyalakan kipas 70%" atau "lampu ungu berputar".' : 'Halo, aku ' + ai.name + '! Supaya aku bisa bantu, isi dulu API key Gemini di pengaturan di bawah (gratis).', 'ai');
+    for (const m of log) { const d = bubble(m.t, m.c); if (m.c === 'ai') addSay(d, m.t) }
+    if (!log.length) bubble(ai.key ? 'Halo, aku ' + ai.name + '! Mau atur kipas, lampu, atau sekadar ngobrol?' : 'Halo, aku ' + ai.name + '! Isi dulu API key Gemini (gratis) di pengaturan, ikon gerigi di atas.', 'ai');
   }
-  if (!ai.key) $('aiset').open = true;
+  setSettings(!ai.key); paintSugg(); paintAiStat();
   asheet.classList.add('open'); (ai.key ? $('aiq') : $('aikey')).focus();
 }
 function closeAi(){ asheet.classList.remove('open'); try { speechSynthesis.cancel() } catch (e) {} if (rec) try { rec.abort() } catch (e) {} $('openAi').focus() }
@@ -732,14 +765,15 @@ $('aclose').addEventListener('click', closeAi);
 asheet.addEventListener('click', e => { if (e.target === asheet) closeAi() });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && asheet.classList.contains('open')) closeAi() });
 $('aform').addEventListener('submit', e => { e.preventDefault(); ask($('aiq').value) });
-$('sugg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent) });
 $('aivoice').addEventListener('click', () => { ai.voice = !ai.voice; $('aivoice').setAttribute('aria-checked', String(ai.voice)); store.set(AIKEY, JSON.stringify(ai)); if (!ai.voice) try { speechSynthesis.cancel() } catch (e) {} });
 $('aisave').addEventListener('click', () => {
   ai.key = $('aikey').value.trim(); ai.model = $('aimodel').value.trim(); ai.name = $('ainm').value.trim() || 'Kipi';
-  store.set(AIKEY, JSON.stringify(ai)); $('aiset').open = false; paintName();
+  store.set(AIKEY, JSON.stringify(ai)); setSettings(false); paintName(); paintAiStat();
+  if (!log.length) { chat.innerHTML = ''; bubble(ai.key ? 'Halo, aku ' + ai.name + '! Mau atur kipas, lampu, atau sekadar ngobrol?' : 'Isi API key Gemini dulu supaya aku bisa bantu.', 'ai') }
   toast(ai.key ? 'Pengaturan asisten disimpan.' : 'API key dikosongkan.'); $('aiq').focus();
 });
-$('aiclear').addEventListener('click', () => { convo = []; log = []; saveChat(); chat.innerHTML = ''; bubble('Obrolan dihapus. Ada yang bisa dibantu?', 'ai') });
+$('aiclear').addEventListener('click', () => { convo = []; log = []; saveChat(); chat.innerHTML = ''; bubble('Obrolan dihapus. Ada yang bisa dibantu?', 'ai'); setSettings(false); paintSugg() });
+$('aigear').addEventListener('click', () => setSettings($('aiset').hidden));
 $('aisearch').addEventListener('click', () => { ai.search = !ai.search; searchOff = false; $('aisearch').setAttribute('aria-checked', String(ai.search)); store.set(AIKEY, JSON.stringify(ai)) });
 paintName();
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -751,7 +785,7 @@ if (SR) {
     let heard = '';
     rec.onresult = e => { heard = Array.from(e.results).map(r => r[0].transcript).join(''); $('aiq').value = heard };
     rec.onerror = e => { if (e.error === 'not-allowed') toast('Izinkan akses mikrofon untuk bicara.'); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Mikrofon error: ' + e.error) };
-    rec.onend = () => { $('aimic').classList.remove('rec'); $('aimic').setAttribute('aria-label', 'Bicara'); rec = null; if (heard.trim()) ask(heard) };
+    rec.onend = () => { $('aimic').classList.remove('rec'); $('aimic').setAttribute('aria-label', 'Bicara'); rec = null; if (heard.trim()) ask(heard, true) };
     try { speechSynthesis.cancel() } catch (e) {}
     $('aimic').classList.add('rec'); $('aimic').setAttribute('aria-label', 'Berhenti mendengar');
     try { rec.start() } catch (e) { rec = null; $('aimic').classList.remove('rec') }
