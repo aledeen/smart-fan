@@ -390,7 +390,8 @@ function lampChanged(){
     const rgb = lampRgb() || [34, 211, 238];
     const msg = {state: L.on ? 'ON' : 'OFF'};
     if (L.on) { msg.brightness = Math.round(L.bright / 100 * 255); msg.color = {r:rgb[0], g:rgb[1], b:rgb[2]}; msg.effect = L.color === 'aurora' ? 'Aurora' : (L.effect === 'Diam' ? 'None' : L.effect) }
-    client.publish(cfg.prefix + '/light/lampu/command', JSON.stringify(msg));
+    // retain: pilihan terakhir disimpan di broker, jadi kipas yang baru nyala/terhubung langsung memakainya
+    client.publish(cfg.prefix + '/light/lampu/command', JSON.stringify(msg), {retain:true});
   }
 }
 $('swatches').innerHTML = PRESETS.map(p => '<button type="button" data-id="' + p.id + '"><i style="background:' + (p.rgb ? hex(p.rgb) : p.sw) + ';--c:' + (p.rgb ? hex(p.rgb) : '#3b82f6') + '"></i>' + p.name + '</button>').join('');
@@ -506,7 +507,10 @@ async function connect(){
     client.on('message', onMsg);
   } catch (e) { setConn('error', e.message) }
 }
-function onMsg(topic, buf){
+function applyLight(j){
+  L.on = j.state === 'ON'; if (j.brightness != null) L.bright = Math.max(5, Math.round(j.brightness / 255 * 100)); if (j.color && j.effect !== 'Aurora') { const c = [j.color.r, j.color.g, j.color.b]; const p = PRESETS.find(x => x.rgb && x.rgb.join() === c.join()); if (p) L.color = p.id; else { L.color = 'custom'; L.rgb = c } } if (j.effect === 'Aurora') L.color = 'aurora'; else if (j.effect) L.effect = j.effect === 'None' ? 'Diam' : j.effect; store.set('smartfan.light', JSON.stringify(L)); paintLamp();
+}
+function onMsg(topic, buf, pk){
   const p = cfg.prefix + '/';
   if (!topic.startsWith(p)) return;
   const t = topic.slice(p.length), v = String(buf);
@@ -518,7 +522,9 @@ function onMsg(topic, buf){
     case 'fan/kipas/state': st.on = v === 'ON'; break;
     case 'fan/kipas/speed_level/state': st.speed = parseInt(v, 10) || 0; break;
     case 'switch/mode_auto/state': st.auto = v === 'ON'; break;
-    case 'light/lampu/state': try { const j = JSON.parse(v); L.on = j.state === 'ON'; if (j.brightness != null) L.bright = Math.max(5, Math.round(j.brightness / 255 * 100)); if (j.color && j.effect !== 'Aurora') { const c = [j.color.r, j.color.g, j.color.b]; const p = PRESETS.find(x => x.rgb && x.rgb.join() === c.join()); if (p) L.color = p.id; else { L.color = 'custom'; L.rgb = c } } if (j.effect === 'Aurora') L.color = 'aurora'; else if (j.effect) L.effect = j.effect === 'None' ? 'Diam' : j.effect; store.set('smartfan.light', JSON.stringify(L)); paintLamp() } catch (e) {} break;
+    // status lama yang tersimpan di broker bisa basi (mis. warna sebelum kipas offline) -> abaikan; pakai perintah terakhir & status langsung
+    case 'light/lampu/state': if (pk && pk.retain) break; try { applyLight(JSON.parse(v)) } catch (e) {} break;
+    case 'light/lampu/command': try { applyLight(JSON.parse(v)) } catch (e) {} break;
     default: return;
   }
   if (t !== 'status') st.upd = Date.now();
@@ -851,9 +857,17 @@ async function speak(text, btn, onDone){
   if (btn) btn.classList.remove('load');
   if (!ok) { if (btn) btn.classList.remove('on'); sayBtn = null; finishSay() } // hanya suara Google, tanpa suara HP
 }
-async function gemini(contents){
-  const list = ai.model ? [ai.model] : MODELS;
-  let lastErr = null;
+function resetTimeWib(){
+  try { // kuota harian reset jam 00.00 waktu Pasifik (AS)
+    const now = new Date(), la = new Date(now.toLocaleString('en-US', {timeZone:'America/Los_Angeles'}));
+    const mid = new Date(la); mid.setHours(24, 0, 0, 0);
+    const at = new Date(now.getTime() + (mid - la));
+    return at.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+  } catch (e) { return '15.00' }
+}
+async function gemini(contents, retried){
+  const list = [...new Set([ai.model, ...MODELS].filter(Boolean))];
+  let lastErr = null, limited = null;
   for (const m of list) {
     let res;
     try {
@@ -864,16 +878,33 @@ async function gemini(contents){
     } catch (e) { throw new Error('Tidak bisa menghubungi Google AI. Cek koneksi internet.') }
     const j = await res.json().catch(() => ({}));
     if (res.status === 404) { lastErr = 'Model ' + m + ' tidak tersedia.'; continue }
-    if (res.status === 429) throw new Error('Kuota gratis Gemini sedang habis. Coba lagi beberapa menit lagi.');
+    if (res.status === 429) { // tiap model punya kuota sendiri -> coba model berikutnya
+      const txt = JSON.stringify(j);
+      const d = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(txt);
+      const daily = /PerDay|per day|daily/i.test(txt);
+      if (!limited) limited = {wait: Infinity, daily: true};
+      if (!daily) { limited.daily = false; limited.wait = Math.min(limited.wait, d ? Math.ceil(+d[1]) : 60) }
+      continue;
+    }
     if (res.status === 400 || res.status === 401 || res.status === 403) {
       const msg = (j.error && j.error.message) || '';
-      if (ai.search && !searchOff && /search|tool/i.test(msg)) { searchOff = true; toast('Model ini tidak bisa cari Google sambil mengatur kipas. Pencarian dimatikan dulu.'); return gemini(contents) }
+      if (ai.search && !searchOff && /search|tool/i.test(msg)) { searchOff = true; toast('Model ini tidak bisa cari Google sambil mengatur kipas. Pencarian dimatikan dulu.'); return gemini(contents, retried) }
       if (/api key|API_KEY|permission/i.test(msg)) throw new Error('API key tidak valid. Cek lagi di pengaturan asisten.');
       throw new Error('Permintaan ditolak: ' + (msg || res.status));
     }
     if (!res.ok) throw new Error('Gemini error ' + res.status + (j.error && j.error.message ? ': ' + j.error.message : ''));
     if (!ai.model) { ai.model = m; store.set(AIKEY, JSON.stringify(ai)); $('aimodel').value = m }
     return j;
+  }
+  if (limited) {
+    if (!limited.daily && !retried && limited.wait <= 45) { // batas per menit: tunggu sebentar lalu coba lagi otomatis
+      $('aistat').textContent = 'Menunggu kuota… ' + limited.wait + ' dtk';
+      await new Promise(r => setTimeout(r, limited.wait * 1000 + 500));
+      return gemini(contents, true);
+    }
+    throw new Error(limited.daily
+      ? 'Kuota gratis Gemini hari ini sudah habis. Reset sekitar jam ' + resetTimeWib() + '.'
+      : 'Terlalu banyak permintaan dalam 1 menit (batas gratis). Tunggu sekitar 1 menit, lalu coba lagi.');
   }
   throw new Error(lastErr || 'Model tidak ditemukan. Isi nama model di pengaturan asisten.');
 }
