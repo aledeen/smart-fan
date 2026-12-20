@@ -147,11 +147,11 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 .orb::before,.orb::after{content:'';position:absolute;inset:-35%;border-radius:50%;filter:blur(16px);transform:rotate(var(--r1,0deg))}
 .orb::after{transform:rotate(var(--r2,0deg))}
 .orb::before{background:conic-gradient(from 0deg,transparent 0 12%,rgba(255,255,255,.75) 22%,transparent 38%,rgba(255,255,255,.45) 60%,transparent 74%)}
-.orb::after{background:conic-gradient(from 120deg,transparent 0 30%,rgba(14,116,144,.65) 45%,transparent 62%)}
+.orb::after{background:conic-gradient(from 120deg,transparent 0 30%,rgba(34,211,238,.55) 45%,transparent 62%)}
 .bl{position:absolute;left:50%;top:50%;border-radius:50%;filter:blur(14px);mix-blend-mode:screen;will-change:transform;transform:translate(-50%,-50%)}
 .smk{position:absolute;inset:-15%;mix-blend-mode:screen;filter:url(#smkf);will-change:transform;background:radial-gradient(28% 20% at 34% 34%,rgba(255,255,255,.98),rgba(255,255,255,.35) 55%,transparent 72%),radial-gradient(22% 30% at 62% 50%,rgba(255,255,255,.8),transparent 70%),radial-gradient(34% 16% at 44% 72%,rgba(255,255,255,.6),transparent 70%),radial-gradient(18% 14% at 70% 28%,rgba(236,254,255,.7),transparent 70%)}
 .b2{width:72%;height:72%;background:radial-gradient(closest-side,rgba(103,232,249,.9),rgba(34,211,238,.3) 60%,transparent)}
-.b3{width:66%;height:56%;background:radial-gradient(closest-side,rgba(8,145,178,.95),transparent);mix-blend-mode:multiply}
+.b3{width:66%;height:56%;background:radial-gradient(closest-side,rgba(165,243,252,.55),transparent)}
 .vmode.off .orb{filter:grayscale(.7) brightness(.7)}
 .vstat{margin-top:36px;font-size:15px;opacity:.75;min-height:22px;text-align:center}
 .vtxt{margin-top:8px;font-size:17px;line-height:1.45;max-width:340px;text-align:center;min-height:50px;opacity:.95;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -713,7 +713,7 @@ function paintAiStat(){
 const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
 const TTS_VOICE = 'Zephyr';
 const ttsCache = new Map();
-let sayBtn = null, actx = null, src = null, ttsOff = false, sayJob = 0, sayDone = null, anl = null;
+let sayBtn = null, actx = null, src = null, srcs = [], ttsOff = false, sayJob = 0, sayDone = null, anl = null;
 function finishSay(){ const f = sayDone; sayDone = null; if (f) f() }
 function audioCtx(){
   try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume() } catch (e) {}
@@ -722,38 +722,78 @@ function audioCtx(){
 function stopSpeak(){
   sayJob++;
   try { speechSynthesis.cancel() } catch (e) {}
-  if (src) { try { src.onended = null; src.stop() } catch (e) {} src = null }
+  for (const x of srcs) { try { x.onended = null; x.stop() } catch (e) {} }
+  srcs = []; src = null;
   if (sayBtn) sayBtn.classList.remove('on', 'load'); sayBtn = null;
   finishSay();
 }
 function b64bytes(b){ const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u }
-async function toBuffer(ctx, bytes, mime){
-  if (bytes[0] === 82 && bytes[1] === 73 && bytes[2] === 70 && bytes[3] === 70) return ctx.decodeAudioData(bytes.buffer.slice(0));
-  const rate = +((/rate=(\d+)/.exec(mime || '') || [])[1] || 24000);
-  const n = bytes.length >> 1, dv = new DataView(bytes.buffer), buf = ctx.createBuffer(1, n, rate), ch = buf.getChannelData(0);
+function pcmBuf(ctx, bytes, rate){
+  const n = bytes.length >> 1, dv = new DataView(bytes.buffer, bytes.byteOffset, n * 2), buf = ctx.createBuffer(1, Math.max(1, n), rate), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) ch[i] = dv.getInt16(i * 2, true) / 32768;
   return buf;
 }
-async function geminiVoice(text){
-  if (ttsCache.has(text)) return ttsCache.get(text);
-  for (const m of TTS_MODELS) {
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
-      method:'POST', headers:{'Content-Type':'application/json', 'x-goog-api-key':ai.key},
-      body: JSON.stringify({contents:[{parts:[{text:'Bacakan dalam bahasa Indonesia dengan suara ramah, hangat, santai, dan sedikit ceria, tempo sedang: ' + text}]}],
-        generationConfig:{responseModalities:['AUDIO'], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:TTS_VOICE}}}}})
-    });
-    if (res.status === 404) continue;
-    if (res.status === 429) { ttsOff = true; toast('Kuota suara AI habis, pakai suara HP dulu.'); return null }
-    if (!res.ok) return null;
-    const j = await res.json().catch(() => ({}));
-    const part = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-    const d = part.find(x => x.inlineData && x.inlineData.data);
-    if (!d) return null;
-    const out = {bytes:b64bytes(d.inlineData.data), mime:d.inlineData.mimeType};
-    ttsCache.set(text, out); if (ttsCache.size > 30) ttsCache.delete(ttsCache.keys().next().value);
-    return out;
-  }
-  return null;
+// Suara Gemini dialirkan (streaming): potongan pertama langsung diputar sambil sisanya masih dikirim
+async function playStream(text, job, btn){
+  const ctx = audioCtx();
+  if (!anl) { anl = ctx.createAnalyser(); anl.fftSize = 512; anl.connect(ctx.destination) }
+  let t0 = 0, rate = 24000, carry = null, started = false, ended = false, pending = 0, first = true;
+  const all = [];
+  const done = () => { if (job === sayJob) { src = null; srcs = []; if (btn) btn.classList.remove('on'); sayBtn = null; finishSay() } };
+  const push = bytes => {
+    if (job !== sayJob || !bytes.length) return;
+    if (first) { first = false; if (bytes[0] === 82 && bytes[1] === 73 && bytes[2] === 70 && bytes[3] === 70) { rate = new DataView(bytes.buffer).getUint32(24, true) || rate; bytes = bytes.subarray(44) } }
+    if (carry) { const m = new Uint8Array(carry.length + bytes.length); m.set(carry); m.set(bytes, carry.length); bytes = m; carry = null }
+    if (bytes.length % 2) { carry = bytes.slice(-1); bytes = bytes.subarray(0, bytes.length - 1) }
+    if (!bytes.length) return;
+    all.push(bytes.slice());
+    const s = ctx.createBufferSource(); s.buffer = pcmBuf(ctx, bytes, rate); s.connect(anl);
+    const at = Math.max(ctx.currentTime + .03, t0); s.start(at); t0 = at + s.buffer.duration;
+    srcs.push(s); src = s; pending++;
+    s.onended = () => { pending--; if (ended && pending === 0) done() };
+    if (!started) { started = true; if (btn) btn.classList.remove('load') }
+  };
+  const finish = () => { ended = true; if (started && pending === 0) done(); return started };
+  if (ttsCache.has(text)) { const c = ttsCache.get(text); rate = c.rate; first = false; push(c.bytes); return finish() }
+  try {
+    for (const m of TTS_MODELS) {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':streamGenerateContent?alt=sse', {
+        method:'POST', headers:{'Content-Type':'application/json', 'x-goog-api-key':ai.key},
+        body: JSON.stringify({contents:[{parts:[{text:'Ucapkan dengan ramah dan santai: ' + text}]}],
+          generationConfig:{responseModalities:['AUDIO'], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:TTS_VOICE}}}}})
+      });
+      if (res.status === 404) continue;
+      if (res.status === 429) { ttsOff = true; toast('Kuota suara AI habis, pakai suara HP dulu.'); return false }
+      if (!res.ok || !res.body) return false;
+      const rd = res.body.getReader(), dec = new TextDecoder();
+      let buf = '';
+      const handle = ev => {
+        const data = ev.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join('');
+        if (!data) return;
+        let j; try { j = JSON.parse(data) } catch (e) { return }
+        for (const c of (j.candidates || [])) for (const p of ((c.content || {}).parts || [])) {
+          if (p.inlineData && p.inlineData.data) {
+            const r = /rate=(\d+)/.exec(p.inlineData.mimeType || ''); if (r && first) rate = +r[1];
+            push(b64bytes(p.inlineData.data));
+          }
+        }
+      };
+      while (true) {
+        const {value, done: fin} = await rd.read();
+        if (job !== sayJob) { try { rd.cancel() } catch (e) {} return true }
+        if (value) buf += dec.decode(value, {stream:true});
+        const evs = buf.split(/\r?\n\r?\n/); buf = evs.pop();
+        evs.forEach(handle);
+        if (fin) { if (buf.trim()) handle(buf); break }
+      }
+      if (started) {
+        const total = all.reduce((a, b) => a + b.length, 0), u = new Uint8Array(total); let o = 0; for (const b of all) { u.set(b, o); o += b.length }
+        ttsCache.set(text, {bytes:u, rate}); if (ttsCache.size > 30) ttsCache.delete(ttsCache.keys().next().value);
+      }
+      return finish();
+    }
+  } catch (e) { return finish() }
+  return false;
 }
 function deviceVoice(text, btn, job){
   if (!('speechSynthesis' in window)) { if (btn) btn.classList.remove('on'); finishSay(); return }
@@ -772,21 +812,11 @@ async function speak(text, btn, onDone){
   const ctx = audioCtx();
   if (ai.key && ctx && !ttsOff) {
     if (btn) btn.classList.add('load');
-    let a = null;
-    try { a = await geminiVoice(text) } catch (e) {}
+    let ok = false;
+    try { ok = await playStream(text, job, btn) } catch (e) {}
     if (job !== sayJob) return;
     if (btn) btn.classList.remove('load');
-    if (a) {
-      try {
-        const buf = await toBuffer(ctx, a.bytes, a.mime);
-        if (job !== sayJob) return;
-        src = ctx.createBufferSource(); src.buffer = buf;
-        if (!anl) { anl = ctx.createAnalyser(); anl.fftSize = 512; anl.connect(ctx.destination) }
-        src.connect(anl);
-        src.onended = () => { if (job === sayJob) { src = null; if (btn) btn.classList.remove('on'); sayBtn = null; finishSay() } };
-        src.start(); return;
-      } catch (e) {}
-    }
+    if (ok) return;
   }
   deviceVoice(text, btn, job);
 }
