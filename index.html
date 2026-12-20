@@ -139,7 +139,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 @keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-5px);opacity:.9}}
 @media (prefers-reduced-motion:reduce){.msg.typing i{animation:none;opacity:.6}}
 .msg.err{align-self:flex-start;border:1px solid #f05252;color:#f05252;background:none}
-.ask{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 18px;min-height:56px;border-radius:18px;background:var(--bg);border:1px solid var(--line);flex:none;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ask{display:flex;align-items:flex-end;gap:2px;padding:6px 6px 6px 18px;min-height:56px;border-radius:18px;background:var(--bg);border:1px solid var(--line);flex:none;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .ask:focus-within{border-color:var(--mute)}
 .ask:not(.has) #aisend{display:none}
 .ask.has #aiwave{display:none}
@@ -166,7 +166,8 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 .vbar #vmute[aria-pressed=true],.vbar #vclose{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .vbar .sl{display:none}.vbar #vmute[aria-pressed=true] .sl{display:inline}
 
-.ask input{flex:1;min-width:0;min-height:40px;font-size:16px;border:0;background:transparent;outline:none;padding:0}
+.ask textarea{flex:1;min-width:0;font:inherit;font-size:16px;line-height:22px;color:inherit;border:0;background:transparent;outline:none;padding:9px 0;margin:0 0 1px;resize:none;height:40px;max-height:142px;overflow-y:hidden;align-self:center}
+.ask.multi textarea{align-self:flex-end}
 .ask .ib{width:40px;height:40px;border-radius:12px;border:0;background:transparent;flex:none;color:var(--mute)}
 .ask .ib:hover{color:inherit}
 .ask .ib svg{width:20px;height:20px}
@@ -332,7 +333,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
     </div>
     <div class="chat" id="chat" aria-live="polite"></div>
     <div class="ask">
-      <input id="aiq" placeholder="Tanya atau suruh Kipi…" aria-label="Pesan untuk asisten">
+      <textarea id="aiq" rows="1" placeholder="Tanya atau suruh Kipi…" aria-label="Pesan untuk asisten" enterkeyhint="send"></textarea>
       <button type="button" class="ib" id="aimic" aria-label="Bicara" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button type="button" class="ib" id="aiwave" aria-label="Mode ngobrol suara" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
       <button type="submit" class="ib go" id="aisend" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
@@ -713,7 +714,14 @@ function saveChat(){
 function paintName(){ $('ainame').textContent = ai.name; $('aibtnt').textContent = 'Ngobrol dengan ' + ai.name; $('aiq').placeholder = 'Tanya atau suruh ' + ai.name + '…' }
 function setSettings(on){ $('aiset').hidden = !on; $('aigear').setAttribute('aria-expanded', String(on)); chat.hidden = on; $('aform').querySelector('.ask').hidden = on; paintSugg(); if (!on) chat.scrollTop = chat.scrollHeight }
 function paintSugg(){}
-function paintAsk(){ $('aform').querySelector('.ask').classList.toggle('has', $('aiq').value.trim() !== '') }
+function paintAsk(){
+  const t = $('aiq'), box = $('aform').querySelector('.ask');
+  box.classList.toggle('has', t.value.trim() !== '');
+  // tinggi kolom ikut isi: teks panjang turun ke bawah (maks ~5 baris, lalu bisa digulir)
+  t.style.height = 'auto'; const h = Math.min(t.scrollHeight, 142); t.style.height = Math.max(40, h) + 'px';
+  t.style.overflowY = t.scrollHeight > 142 ? 'auto' : 'hidden';
+  box.classList.toggle('multi', h > 44);
+}
 function paintAiStat(){
   const c = canControl();
   const t = !ai.key ? 'Butuh API key' : !c.ok ? 'Kipas offline' : cfg.mode === 'live' ? 'Terhubung ke kipas' : 'Mode demo';
@@ -999,6 +1007,8 @@ $('aclose').addEventListener('click', closeAi);
 asheet.addEventListener('click', e => { if (e.target === asheet) closeAi() });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && asheet.classList.contains('open')) closeAi() });
 $('aiq').addEventListener('input', paintAsk);
+// Enter = kirim, Shift+Enter = baris baru
+$('aiq').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('aform').requestSubmit ? $('aform').requestSubmit() : ask($('aiq').value) } });
 $('aform').addEventListener('submit', e => { e.preventDefault(); ask($('aiq').value) });
 $('aivoice').addEventListener('click', () => { ai.voice = !ai.voice; $('aivoice').setAttribute('aria-checked', String(ai.voice)); store.set(AIKEY, JSON.stringify(ai)); if (!ai.voice) stopSpeak(); });
 $('aisave').addEventListener('click', () => {
