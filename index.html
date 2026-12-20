@@ -609,7 +609,7 @@ const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-fl
 const AIDEF = {key:'', model:'', voice:true, name:'Kipi', search:false};
 let ai = (() => { try { return Object.assign({}, AIDEF, JSON.parse(store.get(AIKEY) || '{}')) } catch (e) { return {...AIDEF} } })();
 const CHATKEY = 'smartfan.chat';
-let log = (() => { try { const j = JSON.parse(store.get(CHATKEY) || '{}'); return Array.isArray(j.log) ? j.log : [] } catch (e) { return [] } })();
+let log = (() => { try { const j = JSON.parse(store.get(CHATKEY) || '{}'); return Array.isArray(j.log) ? j.log.filter(x => x.c !== 'err') : [] } catch (e) { return [] } })();
 let searchOff = false;
 let convo = (() => { try { const j = JSON.parse(store.get(CHATKEY) || '{}'); return Array.isArray(j.convo) ? j.convo : [] } catch (e) { return [] } })(), busy = false, rec = null;
 const asheet = $('asheet'), chat = $('chat');
@@ -865,10 +865,13 @@ function resetTimeWib(){
     return at.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
   } catch (e) { return '15.00' }
 }
+let found = null; // model yang ditemukan dari daftar model milik API key
 async function gemini(contents, retried){
-  const list = [...new Set([ai.model, ...MODELS].filter(Boolean))];
+  const list = [...new Set([ai.model, ...MODELS, ...(found || [])].filter(Boolean))];
   let lastErr = null, limited = null;
-  for (const m of list) {
+  const why = [];
+  for (let k = 0; k < list.length; k++) {
+    const m = list[k];
     let res;
     try {
       res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', {
@@ -882,8 +885,24 @@ async function gemini(contents, retried){
       const txt = JSON.stringify(j);
       const d = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(txt);
       const daily = /PerDay|per day|daily/i.test(txt);
-      if (!limited) limited = {wait: Infinity, daily: true};
+      const lim = /limit:\s*(\d+)/.exec((j.error && j.error.message) || '');
+      if (!limited) limited = {wait: Infinity, daily: true, zero: true};
+      if (!lim || lim[1] !== '0') limited.zero = false;
       if (!daily) { limited.daily = false; limited.wait = Math.min(limited.wait, d ? Math.ceil(+d[1]) : 60) }
+      why.push(m.replace('gemini-', '') + ': ' + (daily ? 'harian' : 'per menit') + (lim ? ', limit ' + lim[1] : ''));
+      // semua model bawaan kena batas? cari model lain yang tersedia untuk API key ini (kuotanya terpisah)
+      if (k === list.length - 1 && !found) {
+        found = [];
+        try {
+          const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {headers:{'x-goog-api-key':ai.key}});
+          const lj = await r.json();
+          for (const x of (lj.models || [])) {
+            const n = (x.name || '').replace('models/', '');
+            if (/flash/i.test(n) && !/tts|image|live|audio|embed|vision|exp|thinking/i.test(n) && (x.supportedGenerationMethods || []).includes('generateContent') && !list.includes(n)) found.push(n);
+          }
+        } catch (e) {}
+        found = found.slice(0, 6); list.push(...found);
+      }
       continue;
     }
     if (res.status === 400 || res.status === 401 || res.status === 403) {
@@ -893,18 +912,20 @@ async function gemini(contents, retried){
       throw new Error('Permintaan ditolak: ' + (msg || res.status));
     }
     if (!res.ok) throw new Error('Gemini error ' + res.status + (j.error && j.error.message ? ': ' + j.error.message : ''));
-    if (!ai.model) { ai.model = m; store.set(AIKEY, JSON.stringify(ai)); $('aimodel').value = m }
+    if (ai.model !== m) { ai.model = m; store.set(AIKEY, JSON.stringify(ai)); $('aimodel').value = m } // ingat model yang berhasil
     return j;
   }
   if (limited) {
-    if (!limited.daily && !retried && limited.wait <= 45) { // batas per menit: tunggu sebentar lalu coba lagi otomatis
+    const detail = why.length ? ' [' + why.slice(0, 4).join('; ') + ']' : '';
+    if (limited.zero) throw new Error('API key ini belum dapat kuota gratis untuk model-model Gemini (limit 0). Cek di AI Studio: menu Usage/Rate limit, atau buat API key di project baru.' + detail);
+    if (!limited.daily && !retried && limited.wait <= 65) { // batas per menit: tunggu sebentar lalu coba lagi otomatis
       $('aistat').textContent = 'Menunggu kuota… ' + limited.wait + ' dtk';
       await new Promise(r => setTimeout(r, limited.wait * 1000 + 500));
       return gemini(contents, true);
     }
     throw new Error(limited.daily
-      ? 'Kuota gratis Gemini hari ini sudah habis. Reset sekitar jam ' + resetTimeWib() + '.'
-      : 'Terlalu banyak permintaan dalam 1 menit (batas gratis). Tunggu sekitar 1 menit, lalu coba lagi.');
+      ? 'Kuota gratis Gemini hari ini sudah habis. Reset sekitar jam ' + resetTimeWib() + '.' + detail
+      : 'Terlalu banyak permintaan dalam 1 menit (batas gratis). Tunggu sekitar 1 menit, lalu coba lagi.' + detail);
   }
   throw new Error(lastErr || 'Model tidak ditemukan. Isi nama model di pengaturan asisten.');
 }
@@ -939,7 +960,7 @@ async function ask(q, byVoice){
     }
   } catch (e) {
     wait.className = 'msg err'; wait.textContent = e.message;
-    convo.length = base; log.push({c:'err', t:e.message});
+    convo.length = base;
   } finally {
     while (convo.length > 40) convo.shift();
     while (convo.length && !(convo[0].role === 'user' && convo[0].parts.some(p => p.text))) convo.shift();
