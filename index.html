@@ -718,6 +718,7 @@ function paintAiStat(){
 // Suara: utamakan suara AI Gemini (natural), cadangan suara bawaan HP
 const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'];
 const TTS_IA = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+let ttsCool = 0; // kalau kuota suara habis, istirahat dulu supaya tidak buang-buang permintaan
 const TTS_VOICE = 'Zephyr';
 const ttsCache = new Map();
 let sayBtn = null, actx = null, src = null, srcs = [], sayJob = 0, sayDone = null, anl = null;
@@ -813,7 +814,8 @@ async function playStream(text, job, btn){
         const st = await attempt(m, mode);
         if (st === -1) return true;
         if (started) { if (ai.ttsModel !== m + '|' + mode) { ai.ttsModel = m + '|' + mode; store.set(AIKEY, JSON.stringify(ai)) } return true }
-        if (mode === 'sse' && (st === 404 || st === 429 || st === 403)) skip.add(m + '|json'); // model sama tidak perlu dicoba lagi
+        if (st === 429) { ttsCool = Date.now() + 10 * 60 * 1000; toast('Kuota suara Google sedang habis. Kipi balas teks dulu, coba lagi nanti.'); return true }
+        if (mode === 'sse' && (st === 404 || st === 403)) skip.add(m + '|json'); // model sama tidak perlu dicoba lagi
       }
       return false;
     };
@@ -830,7 +832,7 @@ async function playStream(text, job, btn){
     if (started) {
       const total = all.reduce((a, b) => a + b.length, 0), u = new Uint8Array(total); let o = 0; for (const b of all) { u.set(b, o); o += b.length }
       ttsCache.set(text, {bytes:u, rate}); if (ttsCache.size > 30) ttsCache.delete(ttsCache.keys().next().value);
-    } else if (job === sayJob) toast('Suara Google gagal (' + (lastErr || 'tidak diketahui').slice(0, 140) + ')');
+    } else if (job === sayJob && Date.now() >= ttsCool) toast('Suara Google gagal (' + (lastErr || 'tidak diketahui').slice(0, 140) + ')');
   } catch (e) { if (!started && job === sayJob) toast('Suara Google gagal (' + e.message + ')') }
   return finish();
 }
@@ -850,6 +852,7 @@ async function speak(text, btn, onDone){
   if (btn) { sayBtn = btn; btn.classList.add('on') }
   const ctx = audioCtx();
   if (!ai.key || !ctx) { if (btn) btn.classList.remove('on'); sayBtn = null; finishSay(); return }
+  if (Date.now() < ttsCool) { toast('Kuota suara Google sedang habis. Coba lagi sekitar ' + Math.ceil((ttsCool - Date.now()) / 60000) + ' menit lagi.'); if (btn) btn.classList.remove('on'); sayBtn = null; finishSay(); return }
   if (btn) btn.classList.add('load');
   let ok = false;
   try { ok = await playStream(text, job, btn) } catch (e) {}
@@ -885,7 +888,11 @@ async function gemini(contents, retried){
       const txt = JSON.stringify(j);
       const d = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(txt);
       const daily = /PerDay|per day|daily/i.test(txt);
-      const lim = /limit:\s*(\d+)/.exec((j.error && j.error.message) || '');
+      const raw = ((j.error && (j.error.status ? j.error.status + ': ' : '') + (j.error.message || '')) || '').replace(/\s+/g, ' ');
+      if (!limited || !limited.raw) { limited = limited || {wait: Infinity, daily: true, zero: true}; limited.raw = raw }
+      // kalau pencarian Google aktif, batasnya bisa dari fitur pencarian -> coba lagi tanpa pencarian
+      if (ai.search && !searchOff) { searchOff = true; toast('Pencarian Google sedang kena batas, dimatikan sementara.'); k--; continue }
+      const lim = /limit:\s*(\d+)/.exec(raw);
       if (!limited) limited = {wait: Infinity, daily: true, zero: true};
       if (!lim || lim[1] !== '0') limited.zero = false;
       if (!daily) { limited.daily = false; limited.wait = Math.min(limited.wait, d ? Math.ceil(+d[1]) : 60) }
@@ -916,7 +923,7 @@ async function gemini(contents, retried){
     return j;
   }
   if (limited) {
-    const detail = why.length ? ' [' + why.slice(0, 4).join('; ') + ']' : '';
+    const detail = (why.length ? ' [' + why.slice(0, 4).join('; ') + ']' : '') + (limited.raw ? ' Pesan Google: "' + limited.raw.slice(0, 220) + '"' : '');
     if (limited.zero) throw new Error('API key ini belum dapat kuota gratis untuk model-model Gemini (limit 0). Cek di AI Studio: menu Usage/Rate limit, atau buat API key di project baru.' + detail);
     if (!limited.daily && !retried && limited.wait <= 65) { // batas per menit: tunggu sebentar lalu coba lagi otomatis
       $('aistat').textContent = 'Menunggu kuota… ' + limited.wait + ' dtk';
