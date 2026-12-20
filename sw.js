@@ -1,7 +1,7 @@
 // Menyimpan kerangka aplikasi supaya bisa dibuka cepat dan terpasang sebagai aplikasi.
 // Selalu coba ambil versi terbaru dari internet dulu (network-first), cache hanya cadangan saat offline.
 // Data kipas (MQTT) dan percakapan AI tidak pernah disimpan di cache.
-const CACHE = 'smart-fan-v9';
+const CACHE = 'smart-fan-v10';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
