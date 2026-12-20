@@ -143,7 +143,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 .vtop{position:absolute;top:calc(16px + env(safe-area-inset-top));left:20px;right:20px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;opacity:.9}
 .vtop i{width:8px;height:8px;border-radius:50%;background:#22d3ee}
 .orbw{width:190px;height:190px;border-radius:50%;cursor:pointer;margin-top:-40px;transform:scale(var(--br,1))}
-.orb{width:100%;height:100%;border-radius:50%;position:relative;overflow:hidden;background:radial-gradient(circle at 32% 28%,#fff 0,#cffafe 14%,transparent 42%),linear-gradient(155deg,#a5f3fc 0%,#22d3ee 45%,#0891b2 72%,#67e8f9 100%);transform:scale(calc(1 + var(--lv,0) * .28));transition:transform .09s linear}
+.orb{width:100%;height:100%;border-radius:50%;position:relative;overflow:hidden;background:radial-gradient(circle at 32% 28%,#fff 0,#cffafe 14%,transparent 42%),linear-gradient(155deg,#a5f3fc 0%,#22d3ee 45%,#0891b2 72%,#67e8f9 100%);transform:scale(calc(1 + var(--lv,0) * .16))}
 .orb::before,.orb::after{content:'';position:absolute;inset:-35%;border-radius:50%;filter:blur(16px);transform:rotate(var(--r1,0deg))}
 .orb::after{transform:rotate(var(--r2,0deg))}
 .orb::before{background:conic-gradient(from 0deg,transparent 0 12%,rgba(255,255,255,.75) 22%,transparent 38%,rgba(255,255,255,.45) 60%,transparent 74%)}
@@ -710,10 +710,11 @@ function paintAiStat(){
   $('aidot').className = !ai.key || !c.ok ? 'off' : 'on';
 }
 // Suara: utamakan suara AI Gemini (natural), cadangan suara bawaan HP
-const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
+const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'];
+const TTS_IA = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
 const TTS_VOICE = 'Zephyr';
 const ttsCache = new Map();
-let sayBtn = null, actx = null, src = null, srcs = [], ttsOff = false, sayJob = 0, sayDone = null, anl = null;
+let sayBtn = null, actx = null, src = null, srcs = [], sayJob = 0, sayDone = null, anl = null;
 function finishSay(){ const f = sayDone; sayDone = null; if (f) f() }
 function audioCtx(){
   try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume() } catch (e) {}
@@ -755,45 +756,77 @@ async function playStream(text, job, btn){
   };
   const finish = () => { ended = true; if (started && pending === 0) done(); return started };
   if (ttsCache.has(text)) { const c = ttsCache.get(text); rate = c.rate; first = false; push(c.bytes); return finish() }
-  try {
-    for (const m of TTS_MODELS) {
-      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':streamGenerateContent?alt=sse', {
-        method:'POST', headers:{'Content-Type':'application/json', 'x-goog-api-key':ai.key},
-        body: JSON.stringify({contents:[{parts:[{text:'Ucapkan dengan ramah dan santai: ' + text}]}],
-          generationConfig:{responseModalities:['AUDIO'], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:TTS_VOICE}}}}})
-      });
-      if (res.status === 404) continue;
-      if (res.status === 429) { ttsOff = true; toast('Kuota suara AI habis, pakai suara HP dulu.'); return false }
-      if (!res.ok || !res.body) return false;
-      const rd = res.body.getReader(), dec = new TextDecoder();
-      let buf = '';
-      const handle = ev => {
-        const data = ev.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join('');
-        if (!data) return;
-        let j; try { j = JSON.parse(data) } catch (e) { return }
-        for (const c of (j.candidates || [])) for (const p of ((c.content || {}).parts || [])) {
-          if (p.inlineData && p.inlineData.data) {
-            const r = /rate=(\d+)/.exec(p.inlineData.mimeType || ''); if (r && first) rate = +r[1];
-            push(b64bytes(p.inlineData.data));
-          }
-        }
-      };
+  const findAudio = (o, out) => {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) { o.forEach(x => findAudio(x, out)); return }
+    const mt = o.mimeType || o.mime_type || '';
+    if (typeof o.data === 'string' && o.data.length > 64 && (!mt || /audio|pcm|l16|wav/i.test(mt))) { out.push({data:o.data, mime:mt}); return }
+    for (const k in o) findAudio(o[k], out);
+  };
+  const eat = j => { const out = []; findAudio(j, out); for (const a of out) { const r = /rate=(\d+)/.exec(a.mime); if (r && first) rate = +r[1]; push(b64bytes(a.data)) } };
+  const cfg = {responseModalities:['AUDIO'], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:TTS_VOICE}}}};
+  const say = 'Ucapkan dengan ramah dan santai: ' + text;
+  const H = {'Content-Type':'application/json', 'x-goog-api-key':ai.key};
+  const base = 'https://generativelanguage.googleapis.com/v1beta/';
+  let lastErr = '';
+  const errOf = async res => { let m = ''; try { const j = await res.json(); m = (j.error && j.error.message) || '' } catch (e) {} return res.status + (m ? ' ' + m : '') };
+  // mode: sse = dialirkan, json = sekali jadi, ia = Interactions API (model TTS baru)
+  const attempt = async (m, mode) => {
+    let res;
+    try {
+      if (mode === 'ia') res = await fetch(base + 'interactions', {method:'POST', headers:H, body:JSON.stringify({model:m, input:say, response_format:{type:'audio'}, generation_config:{speech_config:[{voice:TTS_VOICE}]}})});
+      else res = await fetch(base + 'models/' + m + (mode === 'sse' ? ':streamGenerateContent?alt=sse' : ':generateContent'), {method:'POST', headers:H, body:JSON.stringify({contents:[{parts:[{text:say}]}], generationConfig:cfg})});
+    } catch (e) { lastErr = 'tidak bisa terhubung ke Google'; return 0 }
+    if (job !== sayJob) return -1;
+    if (!res.ok) { lastErr = m + ': ' + await errOf(res); return res.status }
+    if (mode === 'sse' && res.body) {
+      const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+      const handle = ev => { const d = ev.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join(''); if (d) { try { eat(JSON.parse(d)) } catch (e) {} } };
       while (true) {
         const {value, done: fin} = await rd.read();
-        if (job !== sayJob) { try { rd.cancel() } catch (e) {} return true }
+        if (job !== sayJob) { try { rd.cancel() } catch (e) {} return -1 }
         if (value) buf += dec.decode(value, {stream:true});
-        const evs = buf.split(/\r?\n\r?\n/); buf = evs.pop();
-        evs.forEach(handle);
+        const evs = buf.split(/\r?\n\r?\n/); buf = evs.pop(); evs.forEach(handle);
         if (fin) { if (buf.trim()) handle(buf); break }
       }
-      if (started) {
-        const total = all.reduce((a, b) => a + b.length, 0), u = new Uint8Array(total); let o = 0; for (const b of all) { u.set(b, o); o += b.length }
-        ttsCache.set(text, {bytes:u, rate}); if (ttsCache.size > 30) ttsCache.delete(ttsCache.keys().next().value);
+    } else { try { eat(await res.json()) } catch (e) {} }
+    if (!started) lastErr = m + ': jawaban tanpa suara';
+    return started ? 200 : 204;
+  };
+  try {
+    const tried = new Set(), plan = [];
+    const add = (m, mode) => { const k = m + '|' + mode; if (!tried.has(k)) { tried.add(k); plan.push([m, mode]) } };
+    if (ai.ttsModel) { const [m, mode] = ai.ttsModel.split('|'); add(m, mode || 'sse') }
+    for (const m of TTS_MODELS) { add(m, 'sse'); add(m, 'json') }
+    for (const m of TTS_IA) add(m, 'ia');
+    const skip = new Set();
+    const run = async () => {
+      for (let k = 0; k < plan.length; k++) {
+        const [m, mode] = plan[k];
+        if (skip.has(m + '|' + mode)) continue; skip.add(m + '|' + mode);
+        const st = await attempt(m, mode);
+        if (st === -1) return true;
+        if (started) { if (ai.ttsModel !== m + '|' + mode) { ai.ttsModel = m + '|' + mode; store.set(AIKEY, JSON.stringify(ai)) } return true }
+        if (mode === 'sse' && (st === 404 || st === 429 || st === 403)) skip.add(m + '|json'); // model sama tidak perlu dicoba lagi
       }
-      return finish();
+      return false;
+    };
+    if (!(await run()) && !started && job === sayJob) {
+      // semua gagal: cari sendiri model TTS yang tersedia untuk API key ini
+      try {
+        const r = await fetch(base + 'models?pageSize=200', {headers:{'x-goog-api-key':ai.key}});
+        const j = await r.json();
+        for (const x of (j.models || [])) { const n = (x.name || '').replace('models/', ''); if (/tts/i.test(n)) add(n, 'json') }
+      } catch (e) {}
+      await run();
     }
-  } catch (e) { return finish() }
-  return false;
+    if (job !== sayJob) return true;
+    if (started) {
+      const total = all.reduce((a, b) => a + b.length, 0), u = new Uint8Array(total); let o = 0; for (const b of all) { u.set(b, o); o += b.length }
+      ttsCache.set(text, {bytes:u, rate}); if (ttsCache.size > 30) ttsCache.delete(ttsCache.keys().next().value);
+    } else if (job === sayJob) toast('Suara Google gagal (' + (lastErr || 'tidak diketahui').slice(0, 140) + ')');
+  } catch (e) { if (!started && job === sayJob) toast('Suara Google gagal (' + e.message + ')') }
+  return finish();
 }
 function deviceVoice(text, btn, job){
   if (!('speechSynthesis' in window)) { if (btn) btn.classList.remove('on'); finishSay(); return }
@@ -810,15 +843,13 @@ async function speak(text, btn, onDone){
   const job = sayJob; sayDone = onDone || null;
   if (btn) { sayBtn = btn; btn.classList.add('on') }
   const ctx = audioCtx();
-  if (ai.key && ctx && !ttsOff) {
-    if (btn) btn.classList.add('load');
-    let ok = false;
-    try { ok = await playStream(text, job, btn) } catch (e) {}
-    if (job !== sayJob) return;
-    if (btn) btn.classList.remove('load');
-    if (ok) return;
-  }
-  deviceVoice(text, btn, job);
+  if (!ai.key || !ctx) { if (btn) btn.classList.remove('on'); sayBtn = null; finishSay(); return }
+  if (btn) btn.classList.add('load');
+  let ok = false;
+  try { ok = await playStream(text, job, btn) } catch (e) {}
+  if (job !== sayJob) return;
+  if (btn) btn.classList.remove('load');
+  if (!ok) { if (btn) btn.classList.remove('on'); sayBtn = null; finishSay() } // hanya suara Google, tanpa suara HP
 }
 async function gemini(contents){
   const list = ai.model ? [ai.model] : MODELS;
@@ -934,8 +965,8 @@ if (SR) {
 // ===== Mode ngobrol suara (seperti GPT) =====
 const vm = {on:false, muted:false, rec:null, raf:0, fails:0};
 function vState(st, msg){ const el = $('vmode'); el.className = 'vmode ' + st; $('vstat').textContent = msg }
-const ORB_SPD = {listen:1, hear:1.8, think:3.2, speak:3.6, off:.35};
-let smkLv = 0;
+const ORB_SPD = {listen:1, hear:1.8, think:3.2, speak:2.6, off:.35};
+let smkLv = 0, lvS = 0;
 let orbPh = 0, orbSpd = 1, orbT = 0;
 function orbPaint(ph, lv){
   const o = $('vorbi'), T = Math.PI * 2, w = ph / 12; // semua gerakan berulang tepat tiap 12 "detik fase" -> tanpa lompatan
@@ -945,7 +976,7 @@ function orbPaint(ph, lv){
   };
   const b = o.children;
   // asap putih: berputar pelan + bentuknya berubah-ubah (noise), makin bergolak saat Kipi bicara
-  smkLv += ((lv || 0) - smkLv) * .25;
+  smkLv += ((lv || 0) - smkLv) * .08;
   b[0].style.transform = 'rotate(' + (w * 360) + 'deg) scale(' + (1 + .06 * Math.sin(w * 4 * T) + smkLv * .12).toFixed(3) + ')';
   $('smkt').setAttribute('baseFrequency', (0.018 + 0.005 * Math.sin(w * 3 * T)).toFixed(5) + ' ' + (0.024 + 0.006 * Math.cos(w * 2 * T)).toFixed(5));
   $('smkd').setAttribute('scale', (55 + 25 * Math.sin(w * 5 * T) + smkLv * 80).toFixed(1));
@@ -963,8 +994,10 @@ function vLevel(){
   orbPh = (orbPh + dt * orbSpd) % 12;
   let lv = 0;
   if (src && anl) { const d = new Uint8Array(anl.fftSize); anl.getByteTimeDomainData(d); let sum = 0; for (const x of d) { const v = (x - 128) / 128; sum += v * v } lv = Math.min(1, Math.sqrt(sum / d.length) * 4) }
-  else if ($('vmode').classList.contains('speak')) lv = .25 + .2 * Math.sin(performance.now() / 120);
-  o.style.setProperty('--lv', lv.toFixed(3)); orbPaint(orbPh, lv);
+  else if ($('vmode').classList.contains('speak')) lv = .25 + .15 * Math.sin(performance.now() / 300);
+  // haluskan: naik agak cepat, turun pelan (tidak kedip-kedip)
+  lvS += (lv - lvS) * (1 - Math.exp(-dt * (lv > lvS ? 7 : 2.5)));
+  o.style.setProperty('--lv', lvS.toFixed(3)); orbPaint(orbPh, lvS);
   vm.raf = requestAnimationFrame(vLevel);
 }
 function vListen(){
