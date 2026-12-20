@@ -138,7 +138,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 .ask:focus-within{border-color:var(--mute)}
 .ask:not(.has) #aisend{display:none}
 .ask.has #aiwave{display:none}
-.vmode{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+.vmode{position:fixed;inset:0;z-index:50;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
 .vmode[hidden]{display:none}
 .vtop{position:absolute;top:calc(16px + env(safe-area-inset-top));left:20px;right:20px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;opacity:.9}
 .vtop i{width:8px;height:8px;border-radius:50%;background:#22d3ee}
@@ -156,11 +156,11 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 .vstat{margin-top:36px;font-size:15px;opacity:.75;min-height:22px;text-align:center}
 .vtxt{margin-top:8px;font-size:17px;line-height:1.45;max-width:340px;text-align:center;min-height:50px;opacity:.95;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .vbar{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;gap:22px}
-.vbar button{width:60px;height:60px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:#262626;color:#fff}
+.vbar button{width:60px;height:60px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .vbar button svg{width:24px;height:24px}
-.vbar #vmute[aria-pressed=true]{background:#fff;color:#000}
+.vbar #vmute[aria-pressed=true],.vbar #vclose{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .vbar .sl{display:none}.vbar #vmute[aria-pressed=true] .sl{display:inline}
-.vbar #vclose{background:#fff;color:#000}
+
 .ask input{flex:1;min-width:0;min-height:40px;font-size:16px;border:0;background:transparent;outline:none;padding:0}
 .ask .ib{width:40px;height:40px;border-radius:12px;border:0;background:transparent;flex:none;color:var(--mute)}
 .ask .ib:hover{color:inherit}
