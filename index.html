@@ -133,6 +133,11 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);cursor:pointer;
 .say.load svg{animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.3}}
 .say svg{width:18px;height:18px}
+.msg.typing{display:flex;gap:5px;align-items:center;padding:14px 16px}
+.msg.typing i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35;animation:tdot 1.2s ease-in-out infinite}
+.msg.typing i:nth-child(2){animation-delay:.15s}.msg.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-5px);opacity:.9}}
+@media (prefers-reduced-motion:reduce){.msg.typing i{animation:none;opacity:.6}}
 .msg.err{align-self:flex-start;border:1px solid #f05252;color:#f05252;background:none}
 .ask{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 18px;min-height:56px;border-radius:18px;background:var(--bg);border:1px solid var(--line);flex:none;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .ask:focus-within{border-color:var(--mute)}
@@ -941,7 +946,7 @@ async function ask(q, byVoice){
   if (!ai.key) { bubble('Isi dulu API key Gemini di pengaturan (ikon gerigi di atas).', 'err'); setSettings(true); $('aikey').focus(); return }
   busy = true; $('aisend').disabled = true; $('aiq').value = ''; paintAsk(); paintAiStat();
   bubble(q, 'me'); log.push({c:'me', t:q}); paintSugg(); paintAiStat();
-  const wait = bubble('…', 'ai');
+  const wait = bubble('', 'ai typing'); wait.setAttribute('aria-label', ai.name + ' sedang mengetik'); wait.innerHTML = '<i></i><i></i><i></i>';
   const base = convo.length; let answer = null;
   convo.push({role:'user', parts:[{text:q}]});
   try {
@@ -953,7 +958,7 @@ async function ask(q, byVoice){
       convo.push(c);
       if (!calls.length) {
         const text = c.parts.filter(p => p.text && !p.thought).map(p => p.text).join('').replace(/\*\*?|__|^#+\s*/gm, '').trim() || 'Oke.';
-        wait.textContent = text; log.push({c:'ai', t:text}); addSay(wait, text); answer = text; if (byVoice && ai.voice) speak(text, wait.nextElementSibling); break;
+        wait.classList.remove('typing'); wait.removeAttribute('aria-label'); wait.textContent = text; log.push({c:'ai', t:text}); addSay(wait, text); answer = text; if (byVoice && ai.voice) speak(text, wait.nextElementSibling); break;
       }
       const out = [];
       for (const p of calls) {
@@ -965,8 +970,9 @@ async function ask(q, byVoice){
       }
       convo.push({role:'user', parts:out});
     }
+    if (answer === null && wait.classList.contains('typing')) { wait.classList.remove('typing'); wait.removeAttribute('aria-label'); wait.textContent = 'Oke.' }
   } catch (e) {
-    wait.className = 'msg err'; wait.textContent = e.message;
+    wait.className = 'msg err'; wait.removeAttribute('aria-label'); wait.textContent = e.message;
     convo.length = base;
   } finally {
     while (convo.length > 40) convo.shift();
